@@ -14,6 +14,7 @@ import tempfile
 import time
 
 import streamlit as st
+import streamlit.components.v1 as components
 from gradio_client import Client, handle_file
 from PIL import Image
 
@@ -28,59 +29,126 @@ MAX_FILE_CHARS = 6000
 MAX_HISTORY_CHARS = 24000
 CALL_TIMEOUT = 300
 
-QUICK_PROMPTS = [
-    ("💬", "Ngobrol santai", "Halo AO! Ceritakan siapa kamu dan apa saja yang bisa kamu bantu."),
-    ("🧑‍💻", "Tulis kode", "Tuliskan fungsi Python untuk mengecek apakah sebuah string adalah palindrom, lengkap dengan contoh pemakaian."),
-    ("🔎", "Cari di web", "Cari berita terbaru tentang perkembangan AI open source dan rangkum poin pentingnya."),
-    ("📎", "Analisis / edit file", "Aku akan mengunggah sebuah file. Jelaskan apa saja yang bisa kamu lakukan untuk menganalisis dan mengeditnya."),
+QUICK_PROMPTS = {
+    "web": "Cari berita terbaru tentang perkembangan AI open source dan rangkum poin pentingnya.",
+    "brainstorm": "Bantu aku brainstorming ide. Tanyakan dulu topik yang ingin aku kembangkan.",
+    "plan": "Bantu aku membuat rencana langkah demi langkah. Tanyakan dulu tujuan dan batas waktunya.",
+    "code": "Tuliskan fungsi Python untuk mengecek apakah sebuah string adalah palindrom, lengkap dengan contoh pemakaian.",
+    "file": "Aku akan mengunggah sebuah file. Jelaskan apa saja yang bisa kamu lakukan untuk menganalisis dan mengeditnya.",
+}
+
+ICON_CODE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg>'
+ICON_SEARCH = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>'
+ICON_FILE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>'
+
+CARDS = [
+    ("code", ICON_CODE, "Tulis Kode", "Asisten Kode", "Tulis kode yang bersih dan siap pakai dalam hitungan detik."),
+    ("web", ICON_SEARCH, "Cari", "Cari di Web", "Temukan info terbaru di web dan rangkum poin pentingnya."),
+    ("file", ICON_FILE, "Analisis", "Analisis File", "Baca, rangkum, dan edit gambar, PDF, atau file kode."),
 ]
 
+SPARKLE = ("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24'%3E"
+           "%3Cpath fill='%23c77be6' d='M12 1.5c.6 5.6 4.9 9.9 10.5 10.5-5.6.6-9.9 4.9-10.5 10.5C11.4 16.9 7.1 12.6 1.5 12 7.1 11.4 11.4 7.1 12 1.5z'/%3E%3C/svg%3E")
+
 CSS = """
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
-:root{--bg:#0a0f1c;--panel:#121a2e;--panel2:#18223a;--line:#243050;--text:#e6edf7;--muted:#8fa0bd;--accent:#5cc8e8;--accent2:#3b82f6}
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+:root{--bg:#0a0610;--panel:#120c19;--panel2:#1a1322;--line:rgba(255,255,255,.12);--text:#f4f0f8;--muted:#9b94a6;--accent:#c06be0;--accent2:#8b2fc9}
 html,body,.stApp{font-family:'Inter',system-ui,-apple-system,sans-serif}
-.stApp{background:radial-gradient(1100px 560px at 50% -8%,#15244a 0%,var(--bg) 62%);color:var(--text)}
-#MainMenu,footer,[data-testid="stToolbar"],[data-testid="stDecoration"]{display:none!important}
+.stApp{background:radial-gradient(1000px 560px at 92% -12%,#4d2c61 0%,rgba(77,44,97,0) 68%),linear-gradient(180deg,#1b1024 0%,#0e0814 45%,#08050c 100%);color:var(--text)}
+#MainMenu,footer,[data-testid="stToolbar"],[data-testid="stDecoration"],[data-testid="stBottom"]{display:none!important}
 header[data-testid="stHeader"]{background:transparent}
-.block-container{max-width:820px;padding-top:1.2rem;padding-bottom:6.5rem}
-.ao-brand{display:flex;align-items:center;gap:.55rem;font-weight:700;font-size:1.15rem;letter-spacing:.2px}
-.ao-brand small{font-weight:500;color:var(--muted);font-size:.78rem}
-/* gelembung */
+.block-container{max-width:760px;padding-top:2rem;padding-bottom:3rem}
+/* hero */
+.ao-hero{text-align:center;padding:5vh 0 0;animation:aoIn .6s both}
+.ao-orb{width:52px;height:52px;border-radius:50%;margin:0 auto 1.5rem;
+ background:radial-gradient(circle at 72% 88%,rgba(255,120,210,.6) 0%,rgba(255,120,210,0) 42%),radial-gradient(circle at 30% 24%,#efe3ff 0%,#a47bff 20%,#5230c0 48%,#1b0f45 80%);
+ box-shadow:0 0 30px rgba(150,90,255,.45),inset -6px -8px 14px rgba(0,0,0,.45),inset 4px 4px 10px rgba(255,255,255,.3)}
+.ao-hero h1{font-size:1.5rem;font-weight:400;letter-spacing:-.01em;margin:0 0 4.2rem;color:var(--text);padding:0}
+.ao-hint{color:var(--muted);font-size:.78rem;margin:-3.4rem 0 2.6rem}
+@keyframes aoIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+/* chips */
+.st-key-chips [data-testid="stHorizontalBlock"]{gap:.6rem;flex-wrap:wrap}
+.st-key-chips [data-testid="stColumn"],.st-key-chips [data-testid="column"]{flex:0 0 auto!important;width:auto!important;min-width:0!important}
+.st-key-chips button{flex-direction:row-reverse;gap:.45rem;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:.32rem .9rem;min-height:0;height:auto;color:var(--text);font-size:.74rem;font-weight:400;white-space:nowrap;width:auto;transition:border-color .2s,background .2s}
+.st-key-chips button:hover{border-color:var(--accent);background:rgba(192,107,224,.12);color:#fff}
+.st-key-chips button p{font-size:.74rem}
+/* composer */
+.st-key-composer{background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.025));border:1px solid rgba(255,255,255,.2);border-radius:22px;padding:.9rem 1.1rem .75rem;margin:.9rem 0 .9rem;gap:.2rem;backdrop-filter:blur(14px);box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.st-key-composer:focus-within{border-color:rgba(192,107,224,.7)}
+.st-key-composer [data-testid="stTextArea"]{position:relative}
+.st-key-composer [data-testid="stTextArea"]::before{content:"";position:absolute;left:0;top:.45rem;width:22px;height:22px;background:url("__SPARKLE__") no-repeat center/contain;z-index:2;pointer-events:none}
+.st-key-composer [data-baseweb="textarea"],.st-key-composer [data-baseweb="base-input"],.st-key-composer textarea{background:transparent!important;border:0!important;box-shadow:none!important}
+.st-key-composer textarea{padding:.4rem .2rem .4rem 2.3rem!important;font-size:.95rem;color:var(--text)!important;min-height:64px}
+.st-key-composer textarea::placeholder{color:#7d7589}
+.st-key-composer [data-testid="InputInstructions"]{display:none}
+.st-key-composer [data-testid="stHorizontalBlock"]{flex-wrap:nowrap!important;align-items:center;gap:.15rem}
+.st-key-composer [data-testid="stColumn"],.st-key-composer [data-testid="column"]{flex:0 0 auto!important;width:auto!important;min-width:0!important;position:relative}
+.st-key-composer [data-testid="stHorizontalBlock"]>div:nth-child(4){flex:1 1 auto!important}
+.st-key-composer [data-testid="stHorizontalBlock"]>div:nth-child(2)::before,.st-key-composer [data-testid="stHorizontalBlock"]>div:nth-child(3)::before{content:"";position:absolute;left:0;top:50%;height:16px;width:1px;margin-top:-8px;background:rgba(255,255,255,.16)}
+.st-key-composer [data-testid="stPopover"] button{background:transparent;border:0;color:#d4ccdd;font-size:.75rem;padding:.3rem .55rem;min-height:0;gap:.35rem;box-shadow:none}
+.st-key-composer [data-testid="stPopover"] button:hover{color:#fff;background:rgba(255,255,255,.06)}
+.st-key-composer [data-testid="stPopover"] button p{font-size:.75rem}
+.st-key-composer [data-testid="stPopover"] button>div>[data-testid="stIconMaterial"]:last-child,.st-key-composer [data-testid="stPopover"] button svg:last-child:not(:first-child){display:none}
+.st-key-composer .stButton>button{padding:0}
+.st-key-mic button,.st-key-send button{width:34px;height:34px;min-height:34px;border-radius:50%!important;padding:0!important;display:flex;align-items:center;justify-content:center}
+.st-key-mic button p,.st-key-send button p{display:none}
+.st-key-mic button{background:#26222d;border:0;color:#d9d2e2}
+.st-key-send button{background:linear-gradient(180deg,#b13fdc,#7d22b8);border:0;color:#fff;box-shadow:0 4px 16px rgba(160,60,210,.45)}
+.st-key-send button:hover{filter:brightness(1.12);transform:none;background:linear-gradient(180deg,#bd4de6,#8a2cc6);color:#fff}
+.st-key-mic,.st-key-send{display:flex;justify-content:flex-end}
+/* kartu */
+[class*="st-key-card_"]{position:relative;background:#050408;border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:.9rem .95rem 1rem;gap:0;min-height:112px}
+[class*="st-key-card_"] [data-testid="stElementContainer"]:has(button){position:absolute;top:.85rem;right:.85rem;width:auto!important}
+[class*="st-key-card_"] button{background:#1d1a22;border:0;border-radius:8px;color:#e9e3f0;font-size:.64rem;padding:.2rem .6rem;min-height:0;height:auto;width:auto}
+[class*="st-key-card_"] button p{font-size:.64rem}
+[class*="st-key-card_"] button:hover{background:#2a2433;color:#fff;transform:none}
+.ao-card-ic{width:28px;height:28px;border-radius:50%;background:#1b1820;display:flex;align-items:center;justify-content:center;color:#d9d2e2}
+.ao-card-t{font-size:.8rem;font-weight:500;margin:.85rem 0 .3rem;color:var(--text)}
+.ao-card-d{font-size:.74rem;line-height:1.45;color:var(--muted)}
+/* gelembung chat */
 [data-testid="stChatMessage"]{background:transparent;padding:.3rem 0;gap:.65rem;animation:aoIn .38s cubic-bezier(.2,.8,.2,1) both}
 [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"],[data-testid="chatAvatarIcon-user"]){flex-direction:row-reverse}
 [data-testid="stChatMessageContent"]{flex:0 1 auto;width:auto;max-width:88%;padding:.75rem 1rem;border-radius:18px;line-height:1.6;background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:6px}
-[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"],[data-testid="chatAvatarIcon-user"]) [data-testid="stChatMessageContent"]{background:linear-gradient(135deg,#1c4f93,#2a7bc4);border-color:#2f6fb3;border-bottom-left-radius:18px;border-bottom-right-radius:6px;max-width:80%}
-@keyframes aoIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-/* kode */
-.stMarkdown pre,[data-testid="stCode"] pre{border-radius:12px;border:1px solid var(--line);background:#0a1122!important}
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"],[data-testid="chatAvatarIcon-user"]) [data-testid="stChatMessageContent"]{background:linear-gradient(135deg,#6a2a95,#a23bd0);border-color:#9a46c4;border-bottom-left-radius:18px;border-bottom-right-radius:6px;max-width:80%}
+.stMarkdown pre,[data-testid="stCode"] pre{border-radius:12px;border:1px solid var(--line);background:#0a0710!important}
 code{font-family:'JetBrains Mono',ui-monospace,monospace!important;font-size:.86em}
-/* status / thinking */
-[data-testid="stExpander"]{border:1px solid var(--line)!important;border-radius:14px!important;background:rgba(18,26,46,.55)!important;margin-bottom:.5rem}
+[data-testid="stExpander"],[data-testid="stStatus"]{border:1px solid var(--line)!important;border-radius:14px!important;background:rgba(18,12,25,.6)!important;margin-bottom:.5rem}
 .ao-live{display:flex;align-items:center;gap:.65rem;font-size:.93rem;padding:.2rem 0 .4rem}
 .ao-dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--accent);animation:aoPulse 1.4s infinite}
-@keyframes aoPulse{0%{box-shadow:0 0 0 0 rgba(92,200,232,.6)}70%{box-shadow:0 0 0 10px rgba(92,200,232,0)}100%{box-shadow:0 0 0 0 rgba(92,200,232,0)}}
-.ao-shimmer{background:linear-gradient(90deg,#8fa0bd 0%,#e6edf7 42%,#5cc8e8 58%,#8fa0bd 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:aoShimmer 2.1s linear infinite}
+@keyframes aoPulse{0%{box-shadow:0 0 0 0 rgba(192,107,224,.6)}70%{box-shadow:0 0 0 10px rgba(192,107,224,0)}100%{box-shadow:0 0 0 0 rgba(192,107,224,0)}}
+.ao-shimmer{background:linear-gradient(90deg,#9b94a6 0%,#f4f0f8 42%,#c06be0 58%,#9b94a6 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:aoShimmer 2.1s linear infinite}
 @keyframes aoShimmer{to{background-position:-220% 0}}
-/* input & tombol */
-[data-testid="stChatInput"]{border-radius:16px;border:1px solid var(--line);background:var(--panel);transition:border-color .2s,box-shadow .2s}
-[data-testid="stChatInput"]:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px rgba(92,200,232,.15)}
-[data-testid="stBottom"]>div{background:transparent}
-.stButton>button,.stDownloadButton>button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:.7rem 1rem;transition:transform .15s,border-color .2s,background .2s}
-.stButton>button:hover,.stDownloadButton>button:hover{border-color:var(--accent);background:#1d2a48;transform:translateY(-1px);color:#fff}
-.stButton>button{width:100%}
-/* sambutan */
-.ao-hero{text-align:center;padding:12vh 0 1.6rem;animation:aoIn .6s both}
-.ao-logo{font-size:3.2rem;filter:drop-shadow(0 6px 22px rgba(92,200,232,.35))}
-.ao-hero h1{font-size:2rem;margin:.3rem 0 .2rem;font-weight:700}
-.ao-hero h1 span{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
-.ao-hero p{color:var(--muted);margin:.1rem auto;max-width:34rem;font-size:.95rem}
-.ao-chip{display:inline-block;margin-top:.8rem;padding:.25rem .75rem;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:.8rem}
+.stDownloadButton>button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:14px}
+.stDownloadButton>button:hover{border-color:var(--accent);color:#fff}
+[data-testid="stElementContainer"]:has(iframe[height="0"]){position:absolute;height:0;overflow:hidden;visibility:hidden}
 @media (max-width:640px){
   .block-container{padding-left:.75rem;padding-right:.75rem}
   [data-testid="stChatMessageContent"],[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"],[data-testid="chatAvatarIcon-user"]) [data-testid="stChatMessageContent"]{max-width:94%}
-  .ao-hero{padding-top:6vh}.ao-hero h1{font-size:1.6rem}
+  .ao-hero{padding-top:2vh}.ao-hero h1{font-size:1.25rem;margin-bottom:3rem}
 }
+""".replace("__SPARKLE__", SPARKLE)
+
+CSS_CHAT_MODE = """
+.st-key-composer{position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);width:min(740px,calc(100vw - 1.5rem));z-index:50;margin:0;background:rgba(18,12,25,.94)}
+.block-container{padding-bottom:10rem}
 """
+
+ENTER_JS = """<script>
+const d = window.parent.document;
+function bind(){
+  const ta = d.querySelector('.st-key-composer textarea');
+  if(!ta || ta.dataset.aoBound) return;
+  ta.dataset.aoBound = '1';
+  ta.addEventListener('keydown', e => {
+    if(e.key === 'Enter' && !e.shiftKey && !e.isComposing){
+      e.preventDefault(); ta.blur();
+      setTimeout(() => { const b = d.querySelector('.st-key-send button'); if(b) b.click(); }, 90);
+    }
+  }, true);
+}
+bind();
+new MutationObserver(bind).observe(d.body, {childList:true, subtree:true});
+</script>"""
 
 
 class AOError(Exception):
@@ -369,7 +437,7 @@ def run_agent(trace: Trace, history: list, prompt: str, uploads: list, ctx: dict
 # Tampilan
 # --------------------------------------------------------------------------- #
 def render_message(m: dict, idx: int):
-    with st.chat_message(m["role"], avatar="🦊" if m["role"] == "assistant" else "🙂"):
+    with st.chat_message(m["role"], avatar=":material/auto_awesome:" if m["role"] == "assistant" else ":material/person:"):
         if m.get("image"):
             st.image(m["image"], width=220)
         if m.get("attachments"):
@@ -404,48 +472,87 @@ def reset_chat():
     ss.uploader_key += 1
 
 
+def set_pending(text: str):
+    st.session_state.pending = text
+
+
+def submit_draft():
+    ss = st.session_state
+    text = (ss.get("draft") or "").strip()
+    if text:
+        ss.pending = text
+        ss.draft = ""
+
+
+def render_composer():
+    """Kotak input bergaya kaca: teks, Lampirkan / Pengaturan / Opsi, mic, kirim."""
+    ss = st.session_state
+    with st.container(key="composer"):
+        st.text_area("Pesan", key="draft", placeholder="Tanya apa saja...", height=68,
+                     label_visibility="collapsed")
+        c_att, c_set, c_opt, _sp, c_mic, c_send = st.columns(6, vertical_alignment="center")
+        with c_att.popover("Lampirkan", icon=":material/attach_file:"):
+            uploaded = st.file_uploader("Unggah gambar / file", type=tools.UPLOAD_TYPES,
+                                        accept_multiple_files=True, key=f"up_{ss.uploader_key}",
+                                        help="Dikirim bersama pesan berikutnya.")
+            if ss.files:
+                st.caption("File di sesi: " + ", ".join(ss.files))
+        with c_set.popover("Pengaturan", icon=":material/tune:"):
+            st.text_input("URL Colab (.gradio.live)", key="colab_url", placeholder="https://xxxx.gradio.live")
+            if st.button("🔌 Tes koneksi", key="test_conn"):
+                try:
+                    get_client(ss.colab_url)
+                    st.success("Terhubung ke AO.")
+                except AOError as exc:
+                    st.error(str(exc))
+        with c_opt.popover("Opsi", icon=":material/grid_view:"):
+            st.slider("temperature", 0.0, 1.2, 0.4, 0.05, key="temperature")
+            st.slider("max_new_tokens", 128, 2048, 512, 64, key="max_tokens")
+            st.button("🗑️ Reset percakapan", key="reset_chat", on_click=reset_chat)
+        c_mic.button("Suara", key="mic", icon=":material/mic:", disabled=True,
+                     help="Input suara belum tersedia.")
+        c_send.button("Kirim", key="send", icon=":material/arrow_upward:", on_click=submit_draft)
+    return uploaded
+
+
+def render_welcome():
+    ss = st.session_state
+    hint = "" if ss.colab_url else '<div class="ao-hint">Atur URL Colab di Pengaturan sebelum mulai.</div>'
+    st.markdown(
+        '<div class="ao-hero"><div class="ao-orb"></div>'
+        '<h1>Siap Membuat Sesuatu yang Baru?</h1>' + hint + '</div>', unsafe_allow_html=True)
+    with st.container(key="chips"):
+        cols = st.columns(4)
+        chips = [("Cari di web", ":material/search:", "web"),
+                 ("Brainstorm", ":material/lightbulb:", "brainstorm"),
+                 ("Buat rencana", ":material/description:", "plan")]
+        for col, (label, icon, key) in zip(cols, chips):
+            col.button(label, key=f"chip_{key}", icon=icon,
+                       on_click=set_pending, args=(QUICK_PROMPTS[key],))
+
+
+def render_cards():
+    cols = st.columns(3)
+    for col, (key, icon, tag, title, desc) in zip(cols, CARDS):
+        with col.container(key=f"card_{key}"):
+            st.markdown(f'<div class="ao-card-ic">{icon}</div><div class="ao-card-t">{title}</div>'
+                        f'<div class="ao-card-d">{desc}</div>', unsafe_allow_html=True)
+            st.button(tag, key=f"cardbtn_{key}", on_click=set_pending, args=(QUICK_PROMPTS[key],))
+
+
 def main():
     init_state()
     ss = st.session_state
-    st.markdown(f"<style>{CSS}</style>", unsafe_allow_html=True)
+    prompt = ss.pop("pending", None)
+    chat_mode = bool(ss.messages) or bool(prompt)
+    st.markdown(f"<style>{CSS}{CSS_CHAT_MODE if chat_mode else ''}</style>", unsafe_allow_html=True)
 
-    left, right = st.columns([5, 2])
-    left.markdown('<div class="ao-brand">🦊 AO <small>by AOGI</small></div>', unsafe_allow_html=True)
-    with right.popover("⚙️ Kontrol"):
-        st.text_input("URL Colab (.gradio.live)", key="colab_url", placeholder="https://xxxx.gradio.live")
-        st.slider("temperature", 0.0, 1.2, 0.4, 0.05, key="temperature")
-        st.slider("max_new_tokens", 128, 2048, 512, 64, key="max_tokens")
-        uploaded = st.file_uploader("Unggah gambar / file", type=tools.UPLOAD_TYPES,
-                                    accept_multiple_files=True, key=f"up_{ss.uploader_key}",
-                                    help="Dikirim bersama pesan berikutnya.")
-        if ss.files:
-            st.caption("File di sesi: " + ", ".join(ss.files))
-        c1, c2 = st.columns(2)
-        if c1.button("🔌 Tes koneksi"):
-            try:
-                get_client(ss.colab_url)
-                st.success("Terhubung ke AO.")
-            except AOError as exc:
-                st.error(str(exc))
-        if c2.button("🗑️ Reset"):
-            reset_chat()
-            st.rerun()
-
-    prompt = st.chat_input("Tanyakan apa saja ke AO...") or ss.pop("pending", None)
-
-    if not ss.messages and not prompt:
-        st.markdown(
-            '<div class="ao-hero"><div class="ao-logo">🦊</div>'
-            '<h1>Halo, aku <span>AO</span></h1>'
-            '<p>Asisten AI buatan AOGI — Ampera Official Group Indonesia, Palembang. '
-            'Aku bisa ngobrol, menulis kode, mencari di web, serta menganalisis dan mengedit file.</p>'
-            + ('' if ss.colab_url else '<span class="ao-chip">Atur URL Colab di ⚙️ Kontrol</span>')
-            + '</div>', unsafe_allow_html=True)
-        cols = st.columns(2)
-        for i, (icon, label, text) in enumerate(QUICK_PROMPTS):
-            if cols[i % 2].button(f"{icon} {label}", key=f"quick_{i}"):
-                ss.pending = text
-                st.rerun()
+    if not chat_mode:
+        render_welcome()
+    uploaded = render_composer()
+    if not chat_mode:
+        render_cards()
+    components.html(ENTER_JS, height=0)
 
     for i, m in enumerate(ss.messages):
         render_message(m, i)
@@ -472,7 +579,7 @@ def main():
     start = time.time()
     error = None
     answer, downloads, model_user_text = "", [], prompt
-    with st.chat_message("assistant", avatar="🦊"):
+    with st.chat_message("assistant", avatar=":material/auto_awesome:"):
         status = st.status("Menghubungkan ke AO di Google Colab...", expanded=True)
         with status:
             live = st.empty()
