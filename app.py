@@ -12,6 +12,7 @@ import os
 import re
 import tempfile
 import time
+from urllib.parse import quote
 
 import streamlit as st
 import streamlit.components.v1 as components
@@ -60,9 +61,6 @@ header[data-testid="stHeader"]{background:transparent}
 .block-container{max-width:760px;padding-top:2rem;padding-bottom:3rem}
 /* hero */
 .ao-hero{text-align:center;padding:5vh 0 0;animation:aoIn .6s both}
-.ao-orb{width:52px;height:52px;border-radius:50%;margin:0 auto 1.5rem;
- background:radial-gradient(circle at 72% 88%,rgba(255,120,210,.6) 0%,rgba(255,120,210,0) 42%),radial-gradient(circle at 30% 24%,#efe3ff 0%,#a47bff 20%,#5230c0 48%,#1b0f45 80%);
- box-shadow:0 0 30px rgba(150,90,255,.45),inset -6px -8px 14px rgba(0,0,0,.45),inset 4px 4px 10px rgba(255,255,255,.3)}
 .ao-hero h1{font-size:1.5rem;font-weight:400;letter-spacing:-.01em;margin:0 0 4.2rem;color:var(--text);padding:0}
 .ao-hint{color:var(--muted);font-size:.78rem;margin:-3.4rem 0 2.6rem}
 @keyframes aoIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
@@ -128,6 +126,97 @@ code{font-family:'JetBrains Mono',ui-monospace,monospace!important;font-size:.86
 }
 """.replace("__SPARKLE__", SPARKLE)
 
+
+EXTRA_CSS = """
+/* kotak input: hilangkan seluruh gaya bawaan Streamlit */
+.st-key-composer [data-baseweb="textarea"],.st-key-composer [data-baseweb="textarea"] *,.st-key-composer [data-testid="stTextAreaRootElement"],.st-key-composer [data-testid="stTextAreaRootElement"] *{background:transparent!important;background-color:transparent!important;border:0!important;box-shadow:none!important;outline:none!important}
+.st-key-composer textarea{resize:none!important;caret-color:#c06be0}
+.st-key-composer [data-testid="stTextArea"] label{display:none}
+.st-key-composer [data-testid="stTextArea"]{margin:0}
+.st-key-composer [data-testid="stPopover"] button [data-testid="stIconMaterial"]:not(:first-child),.st-key-composer [data-testid="stPopover"] button svg:not(:first-child){display:none!important}
+/* popup umum */
+[data-testid="stPopoverBody"]{background:#150e1d!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:18px!important;box-shadow:0 18px 50px rgba(0,0,0,.55)!important;padding:.5rem!important}
+[data-testid="stPopoverBody"]:has([class*="st-key-up_"]){width:min(290px,92vw)!important;min-width:0!important}
+[data-testid="stPopoverBody"]:has(.st-key-modebox){width:min(400px,94vw)!important;min-width:0!important;padding:.9rem!important}
+/* popup lampiran */
+[class*="st-key-up_"]{--lbl:"";--ic:none}
+.st-key-up_img_0,[class*="st-key-up_img"]{--lbl:"Tambahkan gambar";--ic:url("__ICON_IMG__")}
+[class*="st-key-up_file"]{--lbl:"Tambahkan file";--ic:url("__ICON_FILE__")}
+[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"]{padding:0!important;background:transparent!important;border:0!important}
+[class*="st-key-up_"] [data-testid="stFileUploaderDropzoneInstructions"],[class*="st-key-up_"] small{display:none!important}
+[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"] button{width:100%;justify-content:flex-start;gap:.9rem;background:transparent!important;border:0!important;box-shadow:none!important;padding:.7rem .75rem;border-radius:12px;color:#eee8f5;min-height:0;transition:background .15s}
+[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"] button:hover{background:rgba(255,255,255,.07)!important}
+[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"] button>*{display:none!important}
+[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"] button::before{content:"";flex:none;width:20px;height:20px;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"] button::after{content:var(--lbl);font-size:.9rem;font-weight:400}
+[class*="st-key-up_"] [data-testid="stFileUploaderFile"]{background:rgba(255,255,255,.05);border-radius:10px;margin:.1rem .4rem;padding:.15rem .4rem}
+[class*="st-key-up_"] [data-testid="stFileUploaderFileName"]{font-size:.78rem}
+.ao-attach-note{color:#8b8497;font-size:.7rem;padding:.35rem .8rem .2rem;border-top:1px solid rgba(255,255,255,.09);margin-top:.3rem}
+/* popup mode otak */
+@property --p{syntax:'<percentage>';inherits:true;initial-value:16.667%}
+@property --mc{syntax:'<color>';inherits:true;initial-value:#4fd1ff}
+.ao-mode-head{border-radius:14px;padding:.75rem .9rem;margin-bottom:.9rem;border:1px solid rgba(255,255,255,.1);background:linear-gradient(135deg,rgba(var(--rgb),.22),rgba(var(--rgb),.04))}
+.ao-mode-head.m-low{--rgb:79,209,255}.ao-mode-head.m-medium{--rgb:166,107,255}.ao-mode-head.m-max{--rgb:255,79,168}
+.ao-mode-t{font-size:.95rem;font-weight:600;color:#fff}
+.ao-mode-d{font-size:.76rem;color:#b9b1c6;margin:.2rem 0 .55rem;line-height:1.45}
+.ao-mode-s{display:flex;gap:.4rem;flex-wrap:wrap}
+.ao-mode-s span{font-family:'JetBrains Mono',monospace;font-size:.66rem;padding:.15rem .5rem;border-radius:999px;background:rgba(0,0,0,.35);border:1px solid rgba(var(--rgb),.45);color:#eae4f2}
+.st-key-modesel [role="radiogroup"]{position:relative;display:flex!important;flex-direction:row!important;gap:0!important;width:100%;padding-top:46px;--p:16.667%;--mc:#4fd1ff;transition:--p .6s cubic-bezier(.65,0,.25,1),--mc .6s ease}
+.st-key-modesel:has(label:nth-child(2) input:checked) [role="radiogroup"]{--p:50%;--mc:#a66bff}
+.st-key-modesel:has(label:nth-child(3) input:checked) [role="radiogroup"]{--p:83.333%;--mc:#ff4fa8}
+.st-key-modesel [role="radiogroup"]::before{content:"";position:absolute;top:17px;left:16.667%;right:16.667%;height:4px;border-radius:4px;background:linear-gradient(90deg,#4fd1ff 0,var(--mc) calc((var(--p) - 16.667%) * 1.5),rgba(255,255,255,.1) calc((var(--p) - 16.667%) * 1.5))}
+.st-key-modesel [role="radiogroup"]::after{content:"";position:absolute;top:1px;left:var(--p);width:36px;height:36px;transform:translateX(-50%);border-radius:50%;pointer-events:none;z-index:3;background:url("__BRAIN__") center/20px no-repeat,radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--mc) 70%,#fff) 0%,var(--mc) 55%,color-mix(in srgb,var(--mc) 55%,#000) 100%);box-shadow:0 0 0 4px rgba(10,6,16,.9),0 0 22px 2px var(--mc)}
+.st-key-modesel label[data-baseweb="radio"]{position:relative;flex:1 1 0!important;display:flex!important;flex-direction:column;align-items:center;gap:.15rem;margin:0!important;padding:0 .1rem!important;cursor:pointer}
+.st-key-modesel label[data-baseweb="radio"]>div:first-child{display:none!important}
+.st-key-modesel label[data-baseweb="radio"]::before{content:"";position:absolute;top:-32px;left:50%;margin-left:-5px;width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.18);transition:background .4s,box-shadow .4s;z-index:1}
+.st-key-modesel:has(label:nth-child(1) input:checked) label:nth-child(-n+1)::before,.st-key-modesel:has(label:nth-child(2) input:checked) label:nth-child(-n+2)::before,.st-key-modesel:has(label:nth-child(3) input:checked) label:nth-child(-n+3)::before{background:var(--mc);box-shadow:0 0 10px var(--mc)}
+.st-key-modesel label p{font-size:.86rem;font-weight:600;color:#8b8497;transition:color .3s;margin:0}
+.st-key-modesel label:has(input:checked) p{color:#fff}
+.st-key-modesel label::after{font-size:.66rem;color:#7d7589;font-family:'JetBrains Mono',monospace;text-align:center;line-height:1.35;white-space:pre}
+.st-key-modesel label:nth-child(1)::after{content:"temp 0.30\\A512 token"}
+.st-key-modesel label:nth-child(2)::after{content:"temp 0.60\\A1024 token"}
+.st-key-modesel label:nth-child(3)::after{content:"temp 1.20\\A2048 token"}
+.st-key-modebox .stButton>button{width:100%;margin-top:.7rem;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:12px;font-size:.8rem;padding:.5rem}
+/* bola plasma */
+.ao-orb{position:relative;width:128px;height:128px;margin:0 auto 1.5rem;border-radius:50%;background:radial-gradient(circle,#07040d 30%,#000 100%);overflow:hidden;isolation:isolate;box-shadow:0 0 40px 6px rgba(120,110,255,.38),0 0 90px 20px rgba(255,80,190,.2);animation:aoGlow 7s ease-in-out infinite}
+.ao-orb-in{position:absolute;inset:0;animation:aoBreath 7s ease-in-out infinite}
+.ao-orb-in i{position:absolute;border-radius:50%;mix-blend-mode:screen}
+.ao-orb-in i:nth-child(1){inset:-35%;background:conic-gradient(from 0deg at 42% 58%,rgba(0,0,0,0) 0%,#4cc9ff 14%,#fff 24%,rgba(0,0,0,0) 38%,#ff3fa4 54%,#6a4bff 68%,rgba(0,0,0,0) 84%);filter:blur(13px);animation:aoSpin 8s linear infinite}
+.ao-orb-in i:nth-child(2){inset:-15%;background:radial-gradient(ellipse 42% 26% at 34% 64%,#ff2f9c 0%,rgba(255,47,156,0) 70%),radial-gradient(ellipse 38% 20% at 44% 36%,#7fe3ff 0%,rgba(127,227,255,0) 70%);filter:blur(9px);animation:aoSpin 12s linear infinite reverse}
+.ao-orb-in i:nth-child(3){inset:-10%;background:linear-gradient(125deg,rgba(255,255,255,0) 38%,rgba(255,255,255,.95) 50%,rgba(255,255,255,0) 62%);filter:blur(7px);animation:aoSwirl 9s ease-in-out infinite alternate}
+.ao-orb::after{content:"";position:absolute;inset:0;border-radius:50%;z-index:2;box-shadow:inset 0 0 5px 1px rgba(255,255,255,.95),inset 0 0 20px 3px rgba(255,160,225,.6),inset 0 0 46px 8px rgba(100,110,255,.4);animation:aoBreath 7s ease-in-out infinite}
+@keyframes aoSpin{to{transform:rotate(360deg)}}
+@keyframes aoSwirl{0%{transform:rotate(-40deg) scale(.9)}100%{transform:rotate(60deg) scale(1.15)}}
+@keyframes aoBreath{0%,100%{filter:brightness(1)}50%{filter:brightness(.36)}}
+@keyframes aoGlow{0%,100%{box-shadow:0 0 40px 6px rgba(120,110,255,.38),0 0 90px 20px rgba(255,80,190,.2)}50%{box-shadow:0 0 18px 2px rgba(120,110,255,.14),0 0 50px 8px rgba(255,80,190,.07)}}
+@media (prefers-reduced-motion:reduce){.ao-orb,.ao-orb-in,.ao-orb-in i,.ao-orb::after{animation:none!important}}
+.ao-hero h1{margin-bottom:3.4rem}
+"""
+
+
+def _svg_uri(svg: str) -> str:
+    return "data:image/svg+xml;utf8," + quote(svg, safe="/:=,' ")
+
+
+_BRAIN = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="1.7" '
+          'stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a3 3 0 0 0-5.7-1.3A3.5 3.5 0 0 0 4 9a3.5 3.5 0 0 0 .5 6.5A3 3 0 0 0 9 19a3 3 0 0 0 3-1.5"/>'
+          '<path d="M12 5a3 3 0 0 1 5.7-1.3A3.5 3.5 0 0 1 20 9a3.5 3.5 0 0 1-.5 6.5A3 3 0 0 1 15 19a3 3 0 0 1-3-1.5"/>'
+          '<path d="M12 5v12.5M9 9.5h3M15 9.5h-3M9 14h3M15 14h-3"/></svg>')
+_IMG = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+        '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></svg>')
+_CLIP = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'
+         '<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>')
+CSS += (EXTRA_CSS.replace("__BRAIN__", _svg_uri(_BRAIN)).replace("__ICON_IMG__", _svg_uri(_IMG))
+        .replace("__ICON_FILE__", _svg_uri(_CLIP)))
+
+MODES = {"Low": (0.30, 512), "Medium": (0.60, 1024), "Max": (1.20, 2048)}
+MODE_INFO = {
+    "Low": "Cepat dan fokus. Jawaban ringkas dan lebih konsisten.",
+    "Medium": "Seimbang. Cocok untuk sebagian besar tugas sehari-hari.",
+    "Max": "Mendalam dan kreatif. Jawaban panjang dan lebih variatif.",
+}
+
+
 CSS_CHAT_MODE = """
 .st-key-composer{position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);width:min(740px,calc(100vw - 1.5rem));z-index:50;margin:0;background:rgba(18,12,25,.94)}
 .block-container{padding-bottom:10rem}
@@ -180,6 +269,7 @@ def fmt_duration(seconds: float) -> str:
 def init_state():
     ss = st.session_state
     ss.setdefault("messages", [])
+    ss.setdefault("mode", "Low")
     ss.setdefault("files", {})
     ss.setdefault("seen", set())
     ss.setdefault("uploader_key", 0)
@@ -195,7 +285,7 @@ def init_state():
 def normalize_url(raw: str) -> str:
     url = (raw or "").strip().rstrip("/")
     if not url:
-        raise AOError("URL Colab belum diisi. Buka ⚙️ Kontrol lalu tempel URL .gradio.live "
+        raise AOError("URL Colab belum diisi. Buka Pengaturan lalu tempel URL .gradio.live "
                       "(atau isi `COLAB_API_URL` di Streamlit secrets).")
     if "://" not in url:
         url = "https://" + url
@@ -492,11 +582,16 @@ def render_composer():
                      label_visibility="collapsed")
         c_att, c_set, c_opt, _sp, c_mic, c_send = st.columns(6, vertical_alignment="center")
         with c_att.popover("Lampirkan", icon=":material/attach_file:"):
-            uploaded = st.file_uploader("Unggah gambar / file", type=tools.UPLOAD_TYPES,
-                                        accept_multiple_files=True, key=f"up_{ss.uploader_key}",
-                                        help="Dikirim bersama pesan berikutnya.")
+            imgs = st.file_uploader("Tambahkan gambar", type=sorted(tools.IMAGE_EXTS), accept_multiple_files=True,
+                                    key=f"up_img_{ss.uploader_key}", label_visibility="collapsed")
+            docs = st.file_uploader("Tambahkan file", type=sorted(tools.TEXT_EXTS | {"pdf"}),
+                                    accept_multiple_files=True, key=f"up_file_{ss.uploader_key}",
+                                    label_visibility="collapsed")
+            st.markdown('<div class="ao-attach-note">Dikirim bersama pesan berikutnya · maks. 20 MB</div>',
+                        unsafe_allow_html=True)
             if ss.files:
                 st.caption("File di sesi: " + ", ".join(ss.files))
+        uploaded = list(imgs or []) + list(docs or [])
         with c_set.popover("Pengaturan", icon=":material/tune:"):
             st.text_input("URL Colab (.gradio.live)", key="colab_url", placeholder="https://xxxx.gradio.live")
             if st.button("🔌 Tes koneksi", key="test_conn"):
@@ -505,10 +600,18 @@ def render_composer():
                     st.success("Terhubung ke AO.")
                 except AOError as exc:
                     st.error(str(exc))
-        with c_opt.popover("Opsi", icon=":material/grid_view:"):
-            st.slider("temperature", 0.0, 1.2, 0.4, 0.05, key="temperature")
-            st.slider("max_new_tokens", 128, 2048, 512, 64, key="max_tokens")
-            st.button("🗑️ Reset percakapan", key="reset_chat", on_click=reset_chat)
+        with c_opt.popover("Opsi", icon=":material/psychology:"):
+            with st.container(key="modebox"):
+                mode = ss.get("mode", "Low")
+                temp, tok = MODES[mode]
+                st.markdown(
+                    f'<div class="ao-mode-head m-{mode.lower()}"><div class="ao-mode-t">Mode otak: {mode}</div>'
+                    f'<div class="ao-mode-d">{MODE_INFO[mode]}</div>'
+                    f'<div class="ao-mode-s"><span>temperature {temp:.2f}</span>'
+                    f'<span>max_new_tokens {tok}</span></div></div>', unsafe_allow_html=True)
+                with st.container(key="modesel"):
+                    st.radio("Mode", list(MODES), key="mode", horizontal=True, label_visibility="collapsed")
+                st.button("🗑️ Reset percakapan", key="reset_chat", on_click=reset_chat)
         c_mic.button("Suara", key="mic", icon=":material/mic:", disabled=True,
                      help="Input suara belum tersedia.")
         c_send.button("Kirim", key="send", icon=":material/arrow_upward:", on_click=submit_draft)
@@ -519,7 +622,7 @@ def render_welcome():
     ss = st.session_state
     hint = "" if ss.colab_url else '<div class="ao-hint">Atur URL Colab di Pengaturan sebelum mulai.</div>'
     st.markdown(
-        '<div class="ao-hero"><div class="ao-orb"></div>'
+        '<div class="ao-hero"><div class="ao-orb"><div class="ao-orb-in"><i></i><i></i><i></i></div></div>'
         '<h1>Siap Membuat Sesuatu yang Baru?</h1>' + hint + '</div>', unsafe_allow_html=True)
     with st.container(key="chips"):
         cols = st.columns(4)
@@ -574,8 +677,8 @@ def main():
     ss.messages.append(user_msg)
     render_message(user_msg, len(ss.messages) - 1)
 
-    ctx = {"url": ss.colab_url, "temperature": ss.get("temperature", 0.4),
-           "max_tokens": ss.get("max_tokens", 512)}
+    temp, tok = MODES[ss.get("mode", "Low")]
+    ctx = {"url": ss.colab_url, "temperature": temp, "max_tokens": tok}
     start = time.time()
     error = None
     answer, downloads, model_user_text = "", [], prompt
