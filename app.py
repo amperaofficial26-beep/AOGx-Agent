@@ -155,17 +155,16 @@ EXTRA_CSS = """
 /* popup mode otak: geser otak untuk pindah level */
 @property --p{syntax:'<percentage>';inherits:true;initial-value:16.667%}
 @property --mc{syntax:'<color>';inherits:true;initial-value:#4fd1ff}
+.st-key-moderadio{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important;margin:0!important;padding:0!important}
 .ao-mode-d{font-size:.8rem;color:#b9b1c6;line-height:1.5;margin-top:.55rem;text-align:center}
 .ao-mode-d b{color:var(--c);font-weight:600}
 .ao-mode-d.m-low{--c:#4fd1ff}.ao-mode-d.m-medium{--c:#a66bff}.ao-mode-d.m-max{--c:#ff4fa8}
-.st-key-modesel [role="radiogroup"]{position:relative;display:block!important;height:44px;width:100%;padding:0!important;margin:0;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;--p:16.667%;--mc:#4fd1ff;--d1:var(--mc);--d2:rgba(255,255,255,.2);--d3:rgba(255,255,255,.2);transition:--p .6s cubic-bezier(.65,0,.25,1),--mc .6s ease}
-.st-key-modesel:has(label:nth-child(2) input:checked) [role="radiogroup"]{--p:50%;--mc:#a66bff;--d2:var(--mc)}
-.st-key-modesel:has(label:nth-child(3) input:checked) [role="radiogroup"]{--p:83.333%;--mc:#ff4fa8;--d2:var(--mc);--d3:var(--mc)}
-.st-key-modesel [role="radiogroup"].ao-drag{transition:none!important;cursor:grabbing}
-.st-key-modesel [role="radiogroup"]::before{content:"";position:absolute;top:16px;left:calc(16.667% - 6px);right:calc(16.667% - 6px);height:12px;padding:0 6px;box-sizing:border-box;background:radial-gradient(circle,var(--d1) 0 4.5px,transparent 5px) 0 50%/12px 12px no-repeat,radial-gradient(circle,var(--d2) 0 4.5px,transparent 5px) 50% 50%/12px 12px no-repeat,radial-gradient(circle,var(--d3) 0 4.5px,transparent 5px) 100% 50%/12px 12px no-repeat,linear-gradient(90deg,#4fd1ff 0,var(--mc) calc((var(--p) - 16.667%) * 1.5),rgba(255,255,255,.1) calc((var(--p) - 16.667%) * 1.5)) 0 50%/100% 4px no-repeat;background-origin:border-box,border-box,border-box,content-box;background-clip:border-box}
-.st-key-modesel [role="radiogroup"]::after{content:"";position:absolute;top:4px;left:var(--p);width:36px;height:36px;transform:translateX(-50%);border-radius:50%;pointer-events:none;z-index:3;background:url("__BRAIN__") center/20px no-repeat,radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--mc) 70%,#fff) 0%,var(--mc) 55%,color-mix(in srgb,var(--mc) 55%,#000) 100%);box-shadow:0 0 0 4px #150e1d,0 0 22px 2px var(--mc)}
-.st-key-modesel label[data-baseweb="radio"]{position:absolute!important;opacity:0!important;pointer-events:none!important;width:1px!important;height:1px!important;overflow:hidden;margin:0!important;padding:0!important;flex:none!important}
-.st-key-modesel label[data-baseweb="radio"]::before,.st-key-modesel label[data-baseweb="radio"]::after{display:none!important;content:none!important}
+.ao-track{position:relative;height:44px;width:100%;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;--p:16.667%;--mc:#4fd1ff;--d1:var(--mc);--d2:rgba(255,255,255,.2);--d3:rgba(255,255,255,.2);transition:--p .6s cubic-bezier(.65,0,.25,1),--mc .6s ease}
+.ao-track.t-1{--p:50%;--mc:#a66bff;--d2:var(--mc)}
+.ao-track.t-2{--p:83.333%;--mc:#ff4fa8;--d2:var(--mc);--d3:var(--mc)}
+.ao-track.ao-drag{transition:none!important;cursor:grabbing}
+.ao-track::before{content:"";position:absolute;top:16px;left:calc(16.667% - 6px);right:calc(16.667% - 6px);height:12px;padding:0 6px;box-sizing:border-box;background:radial-gradient(circle,var(--d1) 0 4.5px,transparent 5px) 0 50%/12px 12px no-repeat,radial-gradient(circle,var(--d2) 0 4.5px,transparent 5px) 50% 50%/12px 12px no-repeat,radial-gradient(circle,var(--d3) 0 4.5px,transparent 5px) 100% 50%/12px 12px no-repeat,linear-gradient(90deg,#4fd1ff 0,var(--mc) calc((var(--p) - 16.667%) * 1.5),rgba(255,255,255,.1) calc((var(--p) - 16.667%) * 1.5)) 0 50%/100% 4px no-repeat;background-origin:border-box,border-box,border-box,content-box;background-clip:border-box}
+.ao-track::after{content:"";position:absolute;top:4px;left:var(--p);width:36px;height:36px;transform:translateX(-50%);border-radius:50%;pointer-events:none;z-index:3;background:url("__BRAIN__") center/20px no-repeat,radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--mc) 70%,#fff) 0%,var(--mc) 55%,color-mix(in srgb,var(--mc) 55%,#000) 100%);box-shadow:0 0 0 4px #150e1d,0 0 22px 2px var(--mc)}
 /* bola plasma */
 .ao-orb{position:relative;width:128px;height:128px;margin:0 auto 1.5rem;border-radius:50%;background:radial-gradient(circle,#07040d 30%,#000 100%);overflow:hidden;isolation:isolate;box-shadow:0 0 40px 6px rgba(120,110,255,.38),0 0 90px 20px rgba(255,80,190,.2);animation:aoGlow 7s ease-in-out infinite}
 .ao-orb-in{position:absolute;inset:0;animation:aoBreath 7s ease-in-out infinite}
@@ -254,7 +253,7 @@ new MutationObserver(bind).observe(d.body, {childList:true, subtree:true});
 if(!d.__aoDrag){
   d.__aoDrag = true;
   d.addEventListener('pointerdown', e => {
-    const rg = e.target.closest && e.target.closest('.st-key-modesel [role="radiogroup"]');
+    const rg = e.target.closest && e.target.closest('.ao-track');
     if(!rg || e.button > 0) return;
     e.preventDefault();
     const r = rg.getBoundingClientRect();
@@ -274,8 +273,8 @@ if(!d.__aoDrag){
       const idx = Math.max(0, Math.min(2, Math.round((pct - 16.667) / 33.333)));
       rg.style.setProperty('--p', (16.667 + idx * 33.333) + '%');
       rg.style.setProperty('--mc', COLORS[idx]);
-      const lab = rg.querySelectorAll('label')[idx];
-      if(lab) lab.click();
+      const inp = d.querySelectorAll('.st-key-moderadio input[type="radio"]')[idx];
+      if(inp) (inp.closest('label') || inp).click();
       setTimeout(() => { rg.style.removeProperty('--p'); rg.style.removeProperty('--mc'); }, 900);
     };
     rg.addEventListener('pointermove', upd);
@@ -650,7 +649,9 @@ def render_composer():
         with c_opt.popover("Opsi", icon=":material/neurology:", help="Mode otak: geser otak untuk mengganti level"):
             with st.container(key="modebox"):
                 mode = ss.get("mode", "Low")
-                with st.container(key="modesel"):
+                idx = list(MODES).index(mode)
+                st.markdown(f'<div class="ao-track t-{idx}"></div>', unsafe_allow_html=True)
+                with st.container(key="moderadio"):
                     st.radio("Mode", list(MODES), key="mode", horizontal=True, label_visibility="collapsed")
                 st.markdown(f'<div class="ao-mode-d m-{mode.lower()}"><b>{mode}</b> · {MODE_INFO[mode]}</div>',
                             unsafe_allow_html=True)
