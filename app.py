@@ -130,21 +130,22 @@ header[data-testid="stHeader"]{background:transparent}
 .stMarkdown pre,[data-testid="stCode"] pre{border-radius:12px;border:1px solid var(--line);background:#0a0710!important}
 code{font-family:'JetBrains Mono',ui-monospace,monospace!important;font-size:.86em}
 [data-testid="stExpander"],[data-testid="stStatus"]{border:1px solid var(--line)!important;border-radius:14px!important;background:rgba(18,12,25,.6)!important;margin-bottom:.5rem}
-/* loader: bola bercahaya + cincin 3D (referensi AI thinking) */
-.ao-ld-mini{display:flex;align-items:center;gap:.6rem;padding:.5rem 0 .7rem;animation:aoIn .3s both}
-.ao-ld{position:relative;flex:none;width:30px;height:30px;perspective:160px;transform-style:preserve-3d;isolation:isolate;display:inline-block}
-.ao-ld-bloom{position:absolute;inset:-30%;border-radius:50%;background:radial-gradient(circle,rgba(140,190,255,.3) 0%,rgba(90,120,255,.12) 46%,transparent 70%);filter:blur(2.5px);animation:aoBloom 3.4s ease-in-out infinite}
-.ao-ld-tilt{position:absolute;inset:0;transform-style:preserve-3d;animation:aoTilt 6.8s ease-in-out infinite}
-.ao-ld-ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 5%,rgba(150,195,255,.45) 11%,#dce9ff 20%,#fff 27%,#a9cdff 35%,transparent 47% 57%,rgba(190,215,255,.8) 69%,#fff 77%,#88b6ff 87%,transparent 95%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 1.8px),#000 calc(100% - 1.2px));mask:radial-gradient(farthest-side,transparent calc(100% - 1.8px),#000 calc(100% - 1.2px));filter:drop-shadow(0 0 2px rgba(160,200,255,.95)) drop-shadow(0 0 6px rgba(70,120,255,.6));animation:aoRingSpin 3.2s linear infinite}
-.ao-ld-core{position:absolute;left:50%;top:50%;width:38%;height:38%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 40% 33%,#fff 0%,#f4f8ff 44%,#d0dbec 76%,#9fb1cd 100%);box-shadow:0 0 3px 1px rgba(255,255,255,.92),0 0 8px 3px rgba(150,195,255,.6),0 0 20px 7px rgba(70,120,255,.3);animation:aoCore 3.4s ease-in-out infinite}
-.ao-ld-core::after{content:"";position:absolute;left:50%;top:64%;width:72%;height:120%;transform-origin:50% 0;transform:translateX(-50%) scaleY(0);border-radius:50% 50% 50% 50%/34% 34% 66% 66%;background:linear-gradient(180deg,#fff 0%,#e8f0fc 55%,#bfcde4 100%);box-shadow:0 1px 4px rgba(120,170,255,.55);animation:aoDrip 3.4s ease-in-out infinite;pointer-events:none}
+/* loader referensi: cincin biru-putih bercahaya (disk terpotong diagonal) + bola putih terang yang meleleh jadi tetesan */
+.ao-ld-mini{display:flex;align-items:center;gap:.65rem;padding:.5rem 0 .7rem;animation:aoIn .3s both}
+.ao-ld{position:relative;flex:none;width:34px;height:34px;perspective:170px;isolation:isolate;display:inline-block}
+.ao-ld-bloom{position:absolute;inset:-38%;border-radius:50%;background:radial-gradient(circle,rgba(120,170,255,.34) 0%,rgba(80,110,255,.14) 44%,transparent 70%);filter:blur(3px);animation:aoBloom 3.2s ease-in-out infinite}
+.ao-ld-tilt{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(64deg) rotateZ(-8deg);animation:aoTilt 7s ease-in-out infinite}
+.ao-ld-disk{position:absolute;left:50%;top:50%;width:60%;height:60%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 42% 34%,#000 0%,#04050b 60%,#0a1020 100%);box-shadow:inset 0 0 7px 1px rgba(95,135,255,.45);overflow:hidden}
+.ao-ld-ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from -8deg,transparent 0 7%,rgba(150,195,255,.45) 12%,#dfeaff 19%,#fff 25%,#b6d2ff 32%,rgba(120,160,255,.5) 38%,transparent 46% 55%,rgba(170,200,255,.5) 62%,#fff 74%,#9cc0ff 84%,transparent 93%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1.3px));mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1.3px));filter:drop-shadow(0 0 2px rgba(170,205,255,.95)) drop-shadow(0 0 6px rgba(70,120,255,.65));animation:aoRingSpin 3.4s linear infinite}
+.ao-ld-core{position:absolute;left:50%;top:50%;width:23%;height:23%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 42% 36%,#fff 0%,#f2f7ff 52%,#c9d7ee 100%);box-shadow:0 0 4px 2px rgba(255,255,255,.95),0 0 12px 5px rgba(130,180,255,.7),0 0 30px 11px rgba(70,120,255,.35);animation:aoCore 3.2s ease-in-out infinite}
+.ao-ld-core::after{content:"";position:absolute;left:50%;top:70%;width:56%;height:190%;transform-origin:50% 0;transform:translateX(-50%) scaleY(0);border-radius:50% 50% 50% 50%/30% 30% 70% 70%;background:linear-gradient(180deg,#fff 0%,#f0f6ff 50%,#c4d3ec 100%);box-shadow:0 0 6px rgba(140,190,255,.65);animation:aoDrip 3.2s ease-in-out infinite;pointer-events:none}
 .ao-ld-cap{font-size:.9rem;font-weight:500;display:inline-flex;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 @keyframes aoRingSpin{to{transform:rotateZ(360deg)}}
-@keyframes aoTilt{0%,100%{transform:rotateX(62deg) rotateY(-7deg) rotateZ(-9deg)}50%{transform:rotateX(77deg) rotateY(8deg) rotateZ(11deg)}}
-@keyframes aoCore{0%,28%,76%,100%{transform:translate(-50%,-50%) translateZ(0) scale(1);border-radius:50%}42%{transform:translate(-50%,-46%) translateZ(0) scale(1.06);border-radius:50%}54%{transform:translate(-50%,-44%) translateZ(0) scale(.86,1.14);border-radius:50% 50% 48% 48%/56% 56% 44% 44%}64%{transform:translate(-50%,-48%) translateZ(0) scale(.94,1.06);border-radius:50%}}
-@keyframes aoDrip{0%,34%,82%,100%{transform:translateX(-50%) scaleY(0);opacity:0}44%{transform:translateX(-50%) scaleY(.35);opacity:.85}56%{transform:translateX(-50%) scaleY(1);opacity:1}66%{transform:translateX(-50%) scaleY(.5);opacity:.7}76%{transform:translateX(-50%) scaleY(0);opacity:0}}
-@keyframes aoBloom{0%,100%{opacity:.72;transform:scale(.95)}50%{opacity:1;transform:scale(1.06)}}
-@media (prefers-reduced-motion:reduce){.ao-ld-tilt,.ao-ld-ring,.ao-ld-core,.ao-ld-core::after,.ao-ld-bloom{animation:none!important}.ao-ld-tilt{transform:rotateX(68deg) rotateZ(-6deg)}}
+@keyframes aoTilt{0%,100%{transform:rotateX(64deg) rotateY(-9deg) rotateZ(-10deg)}50%{transform:rotateX(74deg) rotateY(9deg) rotateZ(11deg)}}
+@keyframes aoCore{0%,22%,74%,100%{transform:translate(-50%,-50%) scale(1);border-radius:50%}34%{transform:translate(-50%,-54%) scale(1.05);border-radius:50%}46%{transform:translate(-50%,-60%) scale(.82,1.25);border-radius:50% 50% 46% 46%/60% 60% 40% 40%}58%{transform:translate(-50%,-54%) scale(.94,1.06);border-radius:50%}}
+@keyframes aoDrip{0%,28%,80%,100%{transform:translateX(-50%) scaleY(0);opacity:0}40%{transform:translateX(-50%) scaleY(.4);opacity:.9}52%{transform:translateX(-50%) scaleY(1);opacity:1}66%{transform:translateX(-50%) scaleY(.45);opacity:.75}78%{transform:translateX(-50%) scaleY(0);opacity:0}}
+@keyframes aoBloom{0%,100%{opacity:.7;transform:scale(.94)}50%{opacity:1;transform:scale(1.08)}}
+@media (prefers-reduced-motion:reduce){.ao-ld-tilt,.ao-ld-ring,.ao-ld-core,.ao-ld-core::after,.ao-ld-bloom{animation:none!important}}
 /* teks glow warna-warni berjalan kiri -> kanan */
 .ao-glow{background:linear-gradient(90deg,#cfd8ea 0%,#8fa3c4 14%,#4fd1ff 30%,#c77be6 46%,#ff7ac2 58%,#ffd479 70%,#8fa3c4 86%,#cfd8ea 100%);background-size:280% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:aoGlowSweep 2.4s linear infinite;filter:drop-shadow(0 0 6px rgba(160,120,255,.5)) drop-shadow(0 0 12px rgba(90,170,255,.3))}
 @keyframes aoGlowSweep{from{background-position:0% 0}to{background-position:-280% 0}}
@@ -562,10 +563,11 @@ def steps_html(steps) -> str:
 
 
 def _loader_html() -> str:
-    """Mini orb bercahaya + cincin 3D sejajar dengan teks loading (satu baris)."""
+    """Cincin biru-putih bercahaya (disk terpotong) + bola putih meleleh jadi tetesan."""
     return ('<div class="ao-ld-mini">'
             '<span class="ao-ld"><span class="ao-ld-bloom"></span>'
             '<span class="ao-ld-tilt"><span class="ao-ld-ring"></span></span>'
+            '<span class="ao-ld-disk"></span>'
             '<span class="ao-ld-core"></span></span>'
             '<span class="ao-ld-cap"><span class="ao-glow">')
 
@@ -593,19 +595,20 @@ html{overflow:hidden}
 .ao-log-sub a{color:#a9c8ff;text-decoration:none;border-bottom:1px solid rgba(169,200,255,.3)}
 .ao-log-pre{margin:.02rem 0 .15rem 1.4rem;padding:0;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.71rem;line-height:1.5;color:#a9a3b8;white-space:pre-wrap;overflow-wrap:anywhere;max-height:110px;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,#000 68%,transparent);mask-image:linear-gradient(180deg,#000 68%,transparent)}
 .ao-log-err{margin:.02rem 0 .1rem 1.4rem;font-size:.78rem;color:#ff9d9d}
-.ao-ld-mini{display:flex;align-items:center;gap:.6rem;padding:.25rem 0 .5rem}
-.ao-ld{position:relative;flex:none;width:30px;height:30px;perspective:160px;transform-style:preserve-3d;isolation:isolate;display:inline-block}
-.ao-ld-bloom{position:absolute;inset:-30%;border-radius:50%;background:radial-gradient(circle,rgba(140,190,255,.3) 0%,rgba(90,120,255,.12) 46%,transparent 70%);filter:blur(2.5px);animation:aobloom 3.4s ease-in-out infinite}
-.ao-ld-tilt{position:absolute;inset:0;transform-style:preserve-3d;animation:aotilt 6.8s ease-in-out infinite}
-.ao-ld-ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 5%,rgba(150,195,255,.45) 11%,#dce9ff 20%,#fff 27%,#a9cdff 35%,transparent 47% 57%,rgba(190,215,255,.8) 69%,#fff 77%,#88b6ff 87%,transparent 95%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 1.8px),#000 calc(100% - 1.2px));mask:radial-gradient(farthest-side,transparent calc(100% - 1.8px),#000 calc(100% - 1.2px));filter:drop-shadow(0 0 2px rgba(160,200,255,.95)) drop-shadow(0 0 6px rgba(70,120,255,.6));animation:aoring 3.2s linear infinite}
-.ao-ld-core{position:absolute;left:50%;top:50%;width:38%;height:38%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 40% 33%,#fff 0%,#f4f8ff 44%,#d0dbec 76%,#9fb1cd 100%);box-shadow:0 0 3px 1px rgba(255,255,255,.92),0 0 8px 3px rgba(150,195,255,.6),0 0 20px 7px rgba(70,120,255,.3);animation:aocore 3.4s ease-in-out infinite}
-.ao-ld-core::after{content:"";position:absolute;left:50%;top:64%;width:72%;height:120%;transform-origin:50% 0;transform:translateX(-50%) scaleY(0);border-radius:50% 50% 50% 50%/34% 34% 66% 66%;background:linear-gradient(180deg,#fff 0%,#e8f0fc 55%,#bfcde4 100%);box-shadow:0 1px 4px rgba(120,170,255,.55);animation:aodrip 3.4s ease-in-out infinite;pointer-events:none}
+.ao-ld-mini{display:flex;align-items:center;gap:.65rem;padding:.25rem 0 .5rem}
+.ao-ld{position:relative;flex:none;width:34px;height:34px;perspective:170px;isolation:isolate;display:inline-block}
+.ao-ld-bloom{position:absolute;inset:-38%;border-radius:50%;background:radial-gradient(circle,rgba(120,170,255,.34) 0%,rgba(80,110,255,.14) 44%,transparent 70%);filter:blur(3px);animation:aobloom 3.2s ease-in-out infinite}
+.ao-ld-tilt{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(64deg) rotateZ(-8deg);animation:aotilt 7s ease-in-out infinite}
+.ao-ld-disk{position:absolute;left:50%;top:50%;width:60%;height:60%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 42% 34%,#000 0%,#04050b 60%,#0a1020 100%);box-shadow:inset 0 0 7px 1px rgba(95,135,255,.45);overflow:hidden}
+.ao-ld-ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from -8deg,transparent 0 7%,rgba(150,195,255,.45) 12%,#dfeaff 19%,#fff 25%,#b6d2ff 32%,rgba(120,160,255,.5) 38%,transparent 46% 55%,rgba(170,200,255,.5) 62%,#fff 74%,#9cc0ff 84%,transparent 93%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1.3px));mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1.3px));filter:drop-shadow(0 0 2px rgba(170,205,255,.95)) drop-shadow(0 0 6px rgba(70,120,255,.65));animation:aoring 3.4s linear infinite}
+.ao-ld-core{position:absolute;left:50%;top:50%;width:23%;height:23%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 42% 36%,#fff 0%,#f2f7ff 52%,#c9d7ee 100%);box-shadow:0 0 4px 2px rgba(255,255,255,.95),0 0 12px 5px rgba(130,180,255,.7),0 0 30px 11px rgba(70,120,255,.35);animation:aocore 3.2s ease-in-out infinite}
+.ao-ld-core::after{content:"";position:absolute;left:50%;top:70%;width:56%;height:190%;transform-origin:50% 0;transform:translateX(-50%) scaleY(0);border-radius:50% 50% 50% 50%/30% 30% 70% 70%;background:linear-gradient(180deg,#fff 0%,#f0f6ff 50%,#c4d3ec 100%);box-shadow:0 0 6px rgba(140,190,255,.65);animation:aodrip 3.2s ease-in-out infinite;pointer-events:none}
 .ao-ld-cap{font-size:.9rem;font-weight:500;display:inline-flex;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 @keyframes aoring{to{transform:rotateZ(360deg)}}
-@keyframes aotilt{0%,100%{transform:rotateX(62deg) rotateY(-7deg) rotateZ(-9deg)}50%{transform:rotateX(77deg) rotateY(8deg) rotateZ(11deg)}}
-@keyframes aocore{0%,28%,76%,100%{transform:translate(-50%,-50%) translateZ(0) scale(1);border-radius:50%}42%{transform:translate(-50%,-46%) translateZ(0) scale(1.06);border-radius:50%}54%{transform:translate(-50%,-44%) translateZ(0) scale(.86,1.14);border-radius:50% 50% 48% 48%/56% 56% 44% 44%}64%{transform:translate(-50%,-48%) translateZ(0) scale(.94,1.06);border-radius:50%}}
-@keyframes aodrip{0%,34%,82%,100%{transform:translateX(-50%) scaleY(0);opacity:0}44%{transform:translateX(-50%) scaleY(.35);opacity:.85}56%{transform:translateX(-50%) scaleY(1);opacity:1}66%{transform:translateX(-50%) scaleY(.5);opacity:.7}76%{transform:translateX(-50%) scaleY(0);opacity:0}}
-@keyframes aobloom{0%,100%{opacity:.72;transform:scale(.95)}50%{opacity:1;transform:scale(1.06)}}
+@keyframes aotilt{0%,100%{transform:rotateX(64deg) rotateY(-9deg) rotateZ(-10deg)}50%{transform:rotateX(74deg) rotateY(9deg) rotateZ(11deg)}}
+@keyframes aocore{0%,22%,74%,100%{transform:translate(-50%,-50%) scale(1);border-radius:50%}34%{transform:translate(-50%,-54%) scale(1.05);border-radius:50%}46%{transform:translate(-50%,-60%) scale(.82,1.25);border-radius:50% 50% 46% 46%/60% 60% 40% 40%}58%{transform:translate(-50%,-54%) scale(.94,1.06);border-radius:50%}}
+@keyframes aodrip{0%,28%,80%,100%{transform:translateX(-50%) scaleY(0);opacity:0}40%{transform:translateX(-50%) scaleY(.4);opacity:.9}52%{transform:translateX(-50%) scaleY(1);opacity:1}66%{transform:translateX(-50%) scaleY(.45);opacity:.75}78%{transform:translateX(-50%) scaleY(0);opacity:0}}
+@keyframes aobloom{0%,100%{opacity:.7;transform:scale(.94)}50%{opacity:1;transform:scale(1.08)}}
 @media (prefers-reduced-motion:reduce){.ao-ld-tilt,.ao-ld-ring,.ao-ld-core,.ao-ld-core::after,.ao-ld-bloom,.ao-glow,.ao-spin{animation:none!important}}
 </style>"""
 
