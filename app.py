@@ -148,6 +148,11 @@ code{font-family:'JetBrains Mono',ui-monospace,monospace!important;font-size:.86
 @media (prefers-reduced-motion:reduce){.ao-glow{animation:none!important;background-position:38% 0}}
 /* log proses live tanpa kotak */
 .ao-log{display:flex;flex-direction:column;gap:.22rem;padding:.05rem 0 .5rem;font-size:.86rem;color:#a9a3b8;line-height:1.45;overflow:hidden;animation:aoIn .28s both}
+/* area log live: iframe transparan tanpa kotak/scrollbar */
+[data-testid="stChatMessage"] [data-testid="stElementContainer"]:has(iframe){border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;overflow:visible!important}
+[data-testid="stChatMessage"] iframe{border:0!important;background:transparent!important;display:block;color-scheme:normal}
+[data-testid="stChatMessage"] [data-testid="stVerticalBlockBorderWrapper"]:has(iframe){border:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important}
+[data-testid="stChatMessage"] [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] iframe){gap:0!important}
 .ao-log.ao-collapse{animation:none!important}
 .ao-log-row{display:flex;align-items:flex-start;gap:.5rem}
 .ao-log-ic{flex:none;width:14px;height:14px;margin-top:.15rem;display:inline-flex;align-items:center;justify-content:center;color:#7c768d;font-size:.72rem;line-height:1;font-weight:700}
@@ -160,7 +165,7 @@ code{font-family:'JetBrains Mono',ui-monospace,monospace!important;font-size:.86
 .ao-log-row.active .ao-log-tx{font-weight:500}
 .ao-log-sub{margin:-.02rem 0 .05rem 1.4rem;font-size:.78rem;color:#8b859e;overflow-wrap:anywhere}
 .ao-log-sub a{color:#a9c8ff;text-decoration:none;border-bottom:1px solid rgba(169,200,255,.3)}
-.ao-log-pre{margin:.02rem 0 .15rem 1.4rem;padding:.45rem .6rem;border-radius:10px;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.71rem;line-height:1.5;color:#cbc5d9;white-space:pre-wrap;overflow-wrap:anywhere;max-height:110px;overflow:hidden;background:rgba(255,255,255,.04);-webkit-mask-image:linear-gradient(180deg,#000 72%,transparent);mask-image:linear-gradient(180deg,#000 72%,transparent)}
+.ao-log-pre{margin:.02rem 0 .15rem 1.4rem;padding:0;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.71rem;line-height:1.5;color:#a9a3b8;white-space:pre-wrap;overflow-wrap:anywhere;max-height:110px;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,#000 68%,transparent);mask-image:linear-gradient(180deg,#000 68%,transparent)}
 .ao-log-err{margin:.02rem 0 .1rem 1.4rem;font-size:.78rem;color:#ff9d9d}
 .ao-done{display:flex;align-items:center;gap:.38rem;font-size:.72rem;color:#7f7990;padding:.1rem 0 .6rem}
 .ao-done-ic{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;background:rgba(95,208,138,.14);color:#5fd08a;font-size:.6rem;line-height:1;font-weight:700}
@@ -564,10 +569,10 @@ def _loader_html() -> str:
 
 _LOG_CSS = """
 <style>
-html,body{margin:0;padding:0;background:transparent}
-html{overflow-y:auto;overflow-x:hidden;scrollbar-width:none;-ms-overflow-style:none}
+html,body{margin:0;padding:0;background:transparent;border:0;height:auto!important;min-height:0!important}
+html{overflow:hidden}
 ::-webkit-scrollbar{width:0;height:0;display:none}
-.ao-logwrap{display:flex;flex-direction:column}
+.ao-logwrap{display:flex;flex-direction:column;border:0;background:transparent;padding:0;margin:0;border-radius:0;box-shadow:none}
 .ao-log{display:flex;flex-direction:column;gap:.22rem;padding:0 0 .2rem;font-family:'Inter',system-ui,-apple-system,sans-serif;font-size:.86rem;color:#a9a3b8;line-height:1.45}
 .ao-log-row{display:flex;align-items:flex-start;gap:.5rem}
 .ao-log-ic{flex:none;width:14px;height:14px;margin-top:.15rem;display:inline-flex;align-items:center;justify-content:center;color:#7c768d;font-size:.72rem;line-height:1;font-weight:700}
@@ -583,7 +588,7 @@ html{overflow-y:auto;overflow-x:hidden;scrollbar-width:none;-ms-overflow-style:n
 @keyframes aoglow{from{background-position:0% 0}to{background-position:-280% 0}}
 .ao-log-sub{margin:-.02rem 0 .05rem 1.4rem;font-size:.78rem;color:#8b859e;overflow-wrap:anywhere}
 .ao-log-sub a{color:#a9c8ff;text-decoration:none;border-bottom:1px solid rgba(169,200,255,.3)}
-.ao-log-pre{margin:.02rem 0 .15rem 1.4rem;padding:.45rem .6rem;border-radius:10px;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.71rem;line-height:1.5;color:#cbc5d9;white-space:pre-wrap;overflow-wrap:anywhere;max-height:110px;overflow:hidden;background:rgba(255,255,255,.04);-webkit-mask-image:linear-gradient(180deg,#000 72%,transparent);mask-image:linear-gradient(180deg,#000 72%,transparent)}
+.ao-log-pre{margin:.02rem 0 .15rem 1.4rem;padding:0;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.71rem;line-height:1.5;color:#a9a3b8;white-space:pre-wrap;overflow-wrap:anywhere;max-height:110px;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,#000 68%,transparent);mask-image:linear-gradient(180deg,#000 68%,transparent)}
 .ao-log-err{margin:.02rem 0 .1rem 1.4rem;font-size:.78rem;color:#ff9d9d}
 .ao-ld-mini{display:flex;align-items:center;gap:.6rem;padding:.25rem 0 .5rem}
 .ao-ld{position:relative;flex:none;width:30px;height:30px;perspective:160px;transform-style:preserve-3d;isolation:isolate;display:inline-block}
@@ -605,7 +610,7 @@ html{overflow-y:auto;overflow-x:hidden;scrollbar-width:none;-ms-overflow-style:n
 class Trace:
     """Log aktivitas live: tanpa kotak, glow sweep, auto-scroll di dalam chat."""
 
-    def __init__(self, holder, height: int = 240):
+    def __init__(self, holder, height: int = 0):
         self.holder = holder
         self.height = height
         self.steps = []
@@ -635,6 +640,7 @@ class Trace:
         return "".join(parts)
 
     def _paint(self):
+        """Tulis log ke iframe transparan tanpa kotak; tinggi iframe mengikuti isi."""
         body = self._body()
         if not self.steps:
             return
@@ -647,26 +653,35 @@ class Trace:
 <script>
 (function(){
   var f = window.frameElement;
-  if (f) { try {
-      f.style.setProperty('height', '%(h)dpx', 'important');
-      f.style.height = '%(h)dpx';
-      f.style.display = 'block';
-      f.style.border = '0';
-      f.style.minWidth = '0';
-      f.style.width = '100%%';
-      f.setAttribute('scrolling', 'no');
-    } catch(e) {} }
-  try {
-    var s = document.scrollingElement || document.documentElement;
-    if (s) { s.scrollTop = s.scrollHeight; }
-  } catch(e) {}
+  var root = document.querySelector('.ao-logwrap');
+  function fit(){
+    try {
+      if (f) {
+        f.style.setProperty('border', '0', 'important');
+        f.style.setProperty('background', 'transparent', 'important');
+        f.style.setProperty('display', 'block', 'important');
+        f.style.setProperty('width', '100%', 'important');
+        f.style.setProperty('min-width', '0', 'important');
+        f.setAttribute('scrolling', 'no');
+        f.style.setProperty('height', '10px', 'important');
+      }
+      var h = Math.ceil((root ? root.getBoundingClientRect().height : document.body.scrollHeight)) + 4;
+      if (f) { f.style.setProperty('height', h + 'px', 'important'); }
+    } catch(e) {}
+  }
+  fit();
+  try { if (window.ResizeObserver && root) { new ResizeObserver(fit).observe(root); } } catch(e) {}
+  try { if (document.fonts && document.fonts.ready) { document.fonts.ready.then(fit); } } catch(e) {}
+  setTimeout(fit, 120);
+  setTimeout(fit, 500);
 })();
-</script>""" % {"h": self.height}
+</script>"""
         self.holder.empty()
-        with self.holder.container(height=self.height, border=False):
+        init_h = 44 if self.finished else 104
+        with self.holder:
             components.html(_LOG_CSS + '<div class="ao-logwrap">' + head +
                             (f'<div class="ao-log">{body}</div>' if body else "") + '</div>' + js,
-                            height=self.height)
+                            height=init_h)
 
     # ---- API ---------------------------------------------------------------
     def phase(self, label: str):
@@ -1434,7 +1449,7 @@ def main():
     error = None
     answer, downloads, model_user_text = "", [], prompt
     with st.chat_message("assistant"):
-        trace = Trace(st.empty(), height=240)
+        trace = Trace(st.empty())
         try:
             if ss.simulate:
                 answer, model_user_text, downloads = run_simulation(trace, prompt, uploads, ctx)
