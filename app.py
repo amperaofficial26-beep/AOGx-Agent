@@ -50,8 +50,7 @@ CARDS = [
     ("file", ICON_FILE, "Analisis", "Analisis File", "Baca, rangkum, dan edit gambar, PDF, atau file kode."),
 ]
 
-_SVG_CHECK = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" '
-              'stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>')
+_CHECK = "✓"
 _SVG_SPIN = ('<svg class="ao-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" '
              'stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9" /></svg>')
 
@@ -117,6 +116,8 @@ header[data-testid="stHeader"]{background:transparent}
 [data-testid="stChatMessage"]:has([data-testid="stChatMessageContent"][aria-label="Chat message from user"]) [data-testid="stChatMessageContent"],
 [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"],[data-testid="chatAvatarIcon-user"]) [data-testid="stChatMessageContent"]{background:linear-gradient(135deg,#6a2a95,#a23bd0);border-color:#9a46c4;border-bottom-left-radius:18px;border-bottom-right-radius:6px;max-width:80%}
 [data-testid="stChatMessageAvatarCustom"]{border-radius:50%!important;border:0!important;background:#1b1820!important;color:#c77be6!important}
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageContent"][aria-label="Chat message from assistant"]) [data-testid="stChatMessageAvatarAssistant"],[data-testid="stChatMessage"]:has([data-testid="stChatMessageContent"][aria-label="Chat message from assistant"]) [data-testid="stChatMessageAvatarCustom"]{display:none!important}
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageContent"][aria-label="Chat message from assistant"]){padding-left:0!important}
 [data-testid="stChatMessage"]:has([data-testid="stChatMessageContent"][aria-label="Chat message from user"]) [data-testid="stChatMessageAvatarCustom"]{background:linear-gradient(135deg,#b13fdc,#7d22b8)!important;color:#fff!important}
 [data-testid="stChatMessageContent"] img{border-radius:10px}
 .ao-pills{display:flex;flex-wrap:wrap;gap:.35rem;margin:0 0 .5rem}
@@ -127,21 +128,20 @@ header[data-testid="stHeader"]{background:transparent}
 code{font-family:'JetBrains Mono',ui-monospace,monospace!important;font-size:.86em}
 [data-testid="stExpander"],[data-testid="stStatus"]{border:1px solid var(--line)!important;border-radius:14px!important;background:rgba(18,12,25,.6)!important;margin-bottom:.5rem}
 /* loader: bola bercahaya + cincin 3D (referensi AI thinking) */
-.ao-ld-wrap{display:flex;flex-direction:column;align-items:center;padding:.55rem 0 .8rem;animation:aoIn .3s both}
-.ao-ld{position:relative;width:92px;height:92px;perspective:340px;transform-style:preserve-3d;isolation:isolate}
-.ao-ld-bloom{position:absolute;inset:-22%;border-radius:50%;background:radial-gradient(circle,rgba(140,190,255,.26) 0%,rgba(90,120,255,.1) 46%,transparent 70%);filter:blur(5px);animation:aoBloom 3.4s ease-in-out infinite}
+.ao-ld-mini{display:flex;align-items:center;gap:.6rem;padding:.5rem 0 .7rem;animation:aoIn .3s both}
+.ao-ld{position:relative;flex:none;width:30px;height:30px;perspective:160px;transform-style:preserve-3d;isolation:isolate;display:inline-block}
+.ao-ld-bloom{position:absolute;inset:-30%;border-radius:50%;background:radial-gradient(circle,rgba(140,190,255,.3) 0%,rgba(90,120,255,.12) 46%,transparent 70%);filter:blur(2.5px);animation:aoBloom 3.4s ease-in-out infinite}
 .ao-ld-tilt{position:absolute;inset:0;transform-style:preserve-3d;animation:aoTilt 6.8s ease-in-out infinite}
-.ao-ld-ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 5%,rgba(150,195,255,.45) 11%,#dce9ff 20%,#fff 27%,#a9cdff 35%,transparent 47% 57%,rgba(190,215,255,.8) 69%,#fff 77%,#88b6ff 87%,transparent 95%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2.6px),#000 calc(100% - 1.8px));mask:radial-gradient(farthest-side,transparent calc(100% - 2.6px),#000 calc(100% - 1.8px));filter:drop-shadow(0 0 4px rgba(160,200,255,.95)) drop-shadow(0 0 11px rgba(70,120,255,.6));animation:aoRingSpin 3.2s linear infinite}
-.ao-ld-core{position:absolute;left:50%;top:50%;width:38%;height:38%;transform:translate(-50%,-50%) translateZ(0);border-radius:50%;background:radial-gradient(circle at 40% 33%,#fff 0%,#f4f8ff 44%,#d0dbec 76%,#9fb1cd 100%);box-shadow:0 0 8px 2px rgba(255,255,255,.92),0 0 22px 7px rgba(150,195,255,.6),0 0 56px 18px rgba(70,120,255,.3);animation:aoCore 3.4s ease-in-out infinite}
-.ao-ld-core::after{content:"";position:absolute;left:50%;top:64%;width:72%;height:120%;transform-origin:50% 0;transform:translateX(-50%) scaleY(0);border-radius:50% 50% 50% 50%/34% 34% 66% 66%;background:linear-gradient(180deg,#fff 0%,#e8f0fc 55%,#bfcde4 100%);box-shadow:0 4px 12px rgba(120,170,255,.55);animation:aoDrip 3.4s ease-in-out infinite;pointer-events:none}
-.ao-ld-refl{width:54px;height:8px;margin-top:-3px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(150,195,255,.5) 0%,rgba(90,130,255,.16) 46%,transparent 72%);filter:blur(1.4px);animation:aoBloom 3.4s ease-in-out infinite}
-.ao-ld-cap{font-size:.88rem;font-weight:500;padding-top:.35rem}
+.ao-ld-ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 5%,rgba(150,195,255,.45) 11%,#dce9ff 20%,#fff 27%,#a9cdff 35%,transparent 47% 57%,rgba(190,215,255,.8) 69%,#fff 77%,#88b6ff 87%,transparent 95%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 1.8px),#000 calc(100% - 1.2px));mask:radial-gradient(farthest-side,transparent calc(100% - 1.8px),#000 calc(100% - 1.2px));filter:drop-shadow(0 0 2px rgba(160,200,255,.95)) drop-shadow(0 0 6px rgba(70,120,255,.6));animation:aoRingSpin 3.2s linear infinite}
+.ao-ld-core{position:absolute;left:50%;top:50%;width:38%;height:38%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 40% 33%,#fff 0%,#f4f8ff 44%,#d0dbec 76%,#9fb1cd 100%);box-shadow:0 0 3px 1px rgba(255,255,255,.92),0 0 8px 3px rgba(150,195,255,.6),0 0 20px 7px rgba(70,120,255,.3);animation:aoCore 3.4s ease-in-out infinite}
+.ao-ld-core::after{content:"";position:absolute;left:50%;top:64%;width:72%;height:120%;transform-origin:50% 0;transform:translateX(-50%) scaleY(0);border-radius:50% 50% 50% 50%/34% 34% 66% 66%;background:linear-gradient(180deg,#fff 0%,#e8f0fc 55%,#bfcde4 100%);box-shadow:0 1px 4px rgba(120,170,255,.55);animation:aoDrip 3.4s ease-in-out infinite;pointer-events:none}
+.ao-ld-cap{font-size:.9rem;font-weight:500;display:inline-flex;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 @keyframes aoRingSpin{to{transform:rotateZ(360deg)}}
 @keyframes aoTilt{0%,100%{transform:rotateX(62deg) rotateY(-7deg) rotateZ(-9deg)}50%{transform:rotateX(77deg) rotateY(8deg) rotateZ(11deg)}}
 @keyframes aoCore{0%,28%,76%,100%{transform:translate(-50%,-50%) translateZ(0) scale(1);border-radius:50%}42%{transform:translate(-50%,-46%) translateZ(0) scale(1.06);border-radius:50%}54%{transform:translate(-50%,-44%) translateZ(0) scale(.86,1.14);border-radius:50% 50% 48% 48%/56% 56% 44% 44%}64%{transform:translate(-50%,-48%) translateZ(0) scale(.94,1.06);border-radius:50%}}
 @keyframes aoDrip{0%,34%,82%,100%{transform:translateX(-50%) scaleY(0);opacity:0}44%{transform:translateX(-50%) scaleY(.35);opacity:.85}56%{transform:translateX(-50%) scaleY(1);opacity:1}66%{transform:translateX(-50%) scaleY(.5);opacity:.7}76%{transform:translateX(-50%) scaleY(0);opacity:0}}
 @keyframes aoBloom{0%,100%{opacity:.72;transform:scale(.95)}50%{opacity:1;transform:scale(1.06)}}
-@media (prefers-reduced-motion:reduce){.ao-ld-tilt,.ao-ld-ring,.ao-ld-core,.ao-ld-core::after,.ao-ld-bloom,.ao-ld-refl{animation:none!important}.ao-ld-tilt{transform:rotateX(68deg) rotateZ(-6deg)}}
+@media (prefers-reduced-motion:reduce){.ao-ld-tilt,.ao-ld-ring,.ao-ld-core,.ao-ld-core::after,.ao-ld-bloom{animation:none!important}.ao-ld-tilt{transform:rotateX(68deg) rotateZ(-6deg)}}
 /* teks glow warna-warni berjalan kiri -> kanan */
 .ao-glow{background:linear-gradient(90deg,#cfd8ea 0%,#8fa3c4 14%,#4fd1ff 30%,#c77be6 46%,#ff7ac2 58%,#ffd479 70%,#8fa3c4 86%,#cfd8ea 100%);background-size:280% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:aoGlowSweep 2.4s linear infinite;filter:drop-shadow(0 0 6px rgba(160,120,255,.5)) drop-shadow(0 0 12px rgba(90,170,255,.3))}
 @keyframes aoGlowSweep{from{background-position:0% 0}to{background-position:-280% 0}}
@@ -150,7 +150,7 @@ code{font-family:'JetBrains Mono',ui-monospace,monospace!important;font-size:.86
 .ao-log{display:flex;flex-direction:column;gap:.22rem;padding:.05rem 0 .5rem;font-size:.86rem;color:#a9a3b8;line-height:1.45;overflow:hidden;animation:aoIn .28s both}
 .ao-log.ao-collapse{animation:none!important}
 .ao-log-row{display:flex;align-items:flex-start;gap:.5rem}
-.ao-log-ic{flex:none;width:14px;height:14px;margin-top:.2rem;display:inline-flex;color:#7c768d}
+.ao-log-ic{flex:none;width:14px;height:14px;margin-top:.15rem;display:inline-flex;align-items:center;justify-content:center;color:#7c768d;font-size:.72rem;line-height:1;font-weight:700}
 .ao-log-row.done .ao-log-ic{color:#5fd08a}
 .ao-log-row.active .ao-log-ic{color:#dfe9ff}
 .ao-log-ic svg{width:14px;height:14px;display:block}
@@ -162,7 +162,8 @@ code{font-family:'JetBrains Mono',ui-monospace,monospace!important;font-size:.86
 .ao-log-sub a{color:#a9c8ff;text-decoration:none;border-bottom:1px solid rgba(169,200,255,.3)}
 .ao-log-pre{margin:.02rem 0 .15rem 1.4rem;padding:.45rem .6rem;border-radius:10px;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.71rem;line-height:1.5;color:#cbc5d9;white-space:pre-wrap;overflow-wrap:anywhere;max-height:110px;overflow:hidden;background:rgba(255,255,255,.04);-webkit-mask-image:linear-gradient(180deg,#000 72%,transparent);mask-image:linear-gradient(180deg,#000 72%,transparent)}
 .ao-log-err{margin:.02rem 0 .1rem 1.4rem;font-size:.78rem;color:#ff9d9d}
-.ao-done{display:flex;align-items:center;gap:.35rem;font-size:.74rem;color:#7f7990;padding:.1rem 0 .55rem}
+.ao-done{display:flex;align-items:center;gap:.38rem;font-size:.72rem;color:#7f7990;padding:.1rem 0 .6rem}
+.ao-done-ic{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;background:rgba(95,208,138,.14);color:#5fd08a;font-size:.6rem;line-height:1;font-weight:700}
 .stDownloadButton>button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:14px}
 .stDownloadButton>button:hover{border-color:var(--accent);color:#fff}
 [data-testid="stElementContainer"]:has(iframe[height="0"]){position:absolute;height:0;overflow:hidden;visibility:hidden}
@@ -545,7 +546,7 @@ def steps_html(steps) -> str:
     """Render log aktivitas lengkap (semua baris selesai)."""
     parts = []
     for step in steps or []:
-        parts.append(f'<div class="ao-log-row done"><span class="ao-log-ic">{_SVG_CHECK}</span>'
+        parts.append(f'<div class="ao-log-row done"><span class="ao-log-ic">{_CHECK}</span>'
                      f'<span class="ao-log-tx">{html.escape(step["label"])}</span></div>')
         for kind, content in step.get("details", []):
             parts.append(_log_sub_html(kind, content))
@@ -553,12 +554,12 @@ def steps_html(steps) -> str:
 
 
 def _loader_html() -> str:
-    """Bola bercahaya + cincin 3D yang berputar (animasi loading referensi)."""
-    return ('<div class="ao-ld-wrap"><div class="ao-ld">'
-            '<div class="ao-ld-bloom"></div>'
-            '<div class="ao-ld-tilt"><div class="ao-ld-ring"></div></div>'
-            '<div class="ao-ld-core"></div></div>'
-            '<div class="ao-ld-refl"></div></div>')
+    """Mini orb bercahaya + cincin 3D sejajar dengan teks loading (satu baris)."""
+    return ('<div class="ao-ld-mini">'
+            '<span class="ao-ld"><span class="ao-ld-bloom"></span>'
+            '<span class="ao-ld-tilt"><span class="ao-ld-ring"></span></span>'
+            '<span class="ao-ld-core"></span></span>'
+            '<span class="ao-ld-cap"><span class="ao-glow">')
 
 
 _LOG_CSS = """
@@ -566,9 +567,10 @@ _LOG_CSS = """
 html,body{margin:0;padding:0;background:transparent}
 html{overflow-y:auto;overflow-x:hidden;scrollbar-width:none;-ms-overflow-style:none}
 ::-webkit-scrollbar{width:0;height:0;display:none}
+.ao-logwrap{display:flex;flex-direction:column}
 .ao-log{display:flex;flex-direction:column;gap:.22rem;padding:0 0 .2rem;font-family:'Inter',system-ui,-apple-system,sans-serif;font-size:.86rem;color:#a9a3b8;line-height:1.45}
 .ao-log-row{display:flex;align-items:flex-start;gap:.5rem}
-.ao-log-ic{flex:none;width:14px;height:14px;margin-top:.2rem;display:inline-flex;color:#7c768d}
+.ao-log-ic{flex:none;width:14px;height:14px;margin-top:.15rem;display:inline-flex;align-items:center;justify-content:center;color:#7c768d;font-size:.72rem;line-height:1;font-weight:700}
 .ao-log-row.done .ao-log-ic{color:#5fd08a}
 .ao-log-row.active .ao-log-ic{color:#dfe9ff}
 .ao-log-ic svg{width:14px;height:14px;display:block}
@@ -583,31 +585,27 @@ html{overflow-y:auto;overflow-x:hidden;scrollbar-width:none;-ms-overflow-style:n
 .ao-log-sub a{color:#a9c8ff;text-decoration:none;border-bottom:1px solid rgba(169,200,255,.3)}
 .ao-log-pre{margin:.02rem 0 .15rem 1.4rem;padding:.45rem .6rem;border-radius:10px;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.71rem;line-height:1.5;color:#cbc5d9;white-space:pre-wrap;overflow-wrap:anywhere;max-height:110px;overflow:hidden;background:rgba(255,255,255,.04);-webkit-mask-image:linear-gradient(180deg,#000 72%,transparent);mask-image:linear-gradient(180deg,#000 72%,transparent)}
 .ao-log-err{margin:.02rem 0 .1rem 1.4rem;font-size:.78rem;color:#ff9d9d}
-.ao-ld-wrap{display:flex;flex-direction:column;align-items:center;padding:.35rem 0 .55rem}
-.ao-ld{position:relative;width:92px;height:92px;perspective:340px;transform-style:preserve-3d;isolation:isolate}
-.ao-ld-bloom{position:absolute;inset:-22%;border-radius:50%;background:radial-gradient(circle,rgba(140,190,255,.26) 0%,rgba(90,120,255,.1) 46%,transparent 70%);filter:blur(5px);animation:aobloom 3.4s ease-in-out infinite}
+.ao-ld-mini{display:flex;align-items:center;gap:.6rem;padding:.25rem 0 .5rem}
+.ao-ld{position:relative;flex:none;width:30px;height:30px;perspective:160px;transform-style:preserve-3d;isolation:isolate;display:inline-block}
+.ao-ld-bloom{position:absolute;inset:-30%;border-radius:50%;background:radial-gradient(circle,rgba(140,190,255,.3) 0%,rgba(90,120,255,.12) 46%,transparent 70%);filter:blur(2.5px);animation:aobloom 3.4s ease-in-out infinite}
 .ao-ld-tilt{position:absolute;inset:0;transform-style:preserve-3d;animation:aotilt 6.8s ease-in-out infinite}
-.ao-ld-ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 5%,rgba(150,195,255,.45) 11%,#dce9ff 20%,#fff 27%,#a9cdff 35%,transparent 47% 57%,rgba(190,215,255,.8) 69%,#fff 77%,#88b6ff 87%,transparent 95%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2.6px),#000 calc(100% - 1.8px));mask:radial-gradient(farthest-side,transparent calc(100% - 2.6px),#000 calc(100% - 1.8px));filter:drop-shadow(0 0 4px rgba(160,200,255,.95)) drop-shadow(0 0 11px rgba(70,120,255,.6));animation:aoring 3.2s linear infinite}
-.ao-ld-core{position:absolute;left:50%;top:50%;width:38%;height:38%;transform:translate(-50%,-50%) translateZ(0);border-radius:50%;background:radial-gradient(circle at 40% 33%,#fff 0%,#f4f8ff 44%,#d0dbec 76%,#9fb1cd 100%);box-shadow:0 0 8px 2px rgba(255,255,255,.92),0 0 22px 7px rgba(150,195,255,.6),0 0 56px 18px rgba(70,120,255,.3);animation:aocore 3.4s ease-in-out infinite}
-.ao-ld-core::after{content:"";position:absolute;left:50%;top:64%;width:72%;height:120%;transform-origin:50% 0;transform:translateX(-50%) scaleY(0);border-radius:50% 50% 50% 50%/34% 34% 66% 66%;background:linear-gradient(180deg,#fff 0%,#e8f0fc 55%,#bfcde4 100%);box-shadow:0 4px 12px rgba(120,170,255,.55);animation:aodrip 3.4s ease-in-out infinite;pointer-events:none}
-.ao-ld-refl{width:54px;height:8px;margin-top:-3px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(150,195,255,.5) 0%,rgba(90,130,255,.16) 46%,transparent 72%);filter:blur(1.4px);animation:aobloom 3.4s ease-in-out infinite}
-.ao-ld-cap{font-size:.88rem;font-weight:500;padding-top:.35rem}
+.ao-ld-ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 5%,rgba(150,195,255,.45) 11%,#dce9ff 20%,#fff 27%,#a9cdff 35%,transparent 47% 57%,rgba(190,215,255,.8) 69%,#fff 77%,#88b6ff 87%,transparent 95%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 1.8px),#000 calc(100% - 1.2px));mask:radial-gradient(farthest-side,transparent calc(100% - 1.8px),#000 calc(100% - 1.2px));filter:drop-shadow(0 0 2px rgba(160,200,255,.95)) drop-shadow(0 0 6px rgba(70,120,255,.6));animation:aoring 3.2s linear infinite}
+.ao-ld-core{position:absolute;left:50%;top:50%;width:38%;height:38%;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 40% 33%,#fff 0%,#f4f8ff 44%,#d0dbec 76%,#9fb1cd 100%);box-shadow:0 0 3px 1px rgba(255,255,255,.92),0 0 8px 3px rgba(150,195,255,.6),0 0 20px 7px rgba(70,120,255,.3);animation:aocore 3.4s ease-in-out infinite}
+.ao-ld-core::after{content:"";position:absolute;left:50%;top:64%;width:72%;height:120%;transform-origin:50% 0;transform:translateX(-50%) scaleY(0);border-radius:50% 50% 50% 50%/34% 34% 66% 66%;background:linear-gradient(180deg,#fff 0%,#e8f0fc 55%,#bfcde4 100%);box-shadow:0 1px 4px rgba(120,170,255,.55);animation:aodrip 3.4s ease-in-out infinite;pointer-events:none}
+.ao-ld-cap{font-size:.9rem;font-weight:500;display:inline-flex;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 @keyframes aoring{to{transform:rotateZ(360deg)}}
 @keyframes aotilt{0%,100%{transform:rotateX(62deg) rotateY(-7deg) rotateZ(-9deg)}50%{transform:rotateX(77deg) rotateY(8deg) rotateZ(11deg)}}
 @keyframes aocore{0%,28%,76%,100%{transform:translate(-50%,-50%) translateZ(0) scale(1);border-radius:50%}42%{transform:translate(-50%,-46%) translateZ(0) scale(1.06);border-radius:50%}54%{transform:translate(-50%,-44%) translateZ(0) scale(.86,1.14);border-radius:50% 50% 48% 48%/56% 56% 44% 44%}64%{transform:translate(-50%,-48%) translateZ(0) scale(.94,1.06);border-radius:50%}}
 @keyframes aodrip{0%,34%,82%,100%{transform:translateX(-50%) scaleY(0);opacity:0}44%{transform:translateX(-50%) scaleY(.35);opacity:.85}56%{transform:translateX(-50%) scaleY(1);opacity:1}66%{transform:translateX(-50%) scaleY(.5);opacity:.7}76%{transform:translateX(-50%) scaleY(0);opacity:0}}
 @keyframes aobloom{0%,100%{opacity:.72;transform:scale(.95)}50%{opacity:1;transform:scale(1.06)}}
-.ao-logwrap{display:flex;flex-direction:column;gap:.1rem}
-.ao-log-cap{text-align:center;font-weight:500;font-size:.9rem;padding:0 0 .45rem}
-.ao-ld-wrap{padding:.25rem 0 .1rem}
-@media (prefers-reduced-motion:reduce){.ao-ld-tilt,.ao-ld-ring,.ao-ld-core,.ao-ld-core::after,.ao-ld-bloom,.ao-ld-refl,.ao-glow,.ao-spin{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.ao-ld-tilt,.ao-ld-ring,.ao-ld-core,.ao-ld-core::after,.ao-ld-bloom,.ao-glow,.ao-spin{animation:none!important}}
 </style>"""
 
 
 class Trace:
     """Log aktivitas live: tanpa kotak, glow sweep, auto-scroll di dalam chat."""
 
-    def __init__(self, holder, height: int = 300):
+    def __init__(self, holder, height: int = 240):
         self.holder = holder
         self.height = height
         self.steps = []
@@ -615,7 +613,7 @@ class Trace:
 
     # ---- html --------------------------------------------------------------
     def _row(self, label: str, active: bool) -> str:
-        ic = _SVG_SPIN if active else _SVG_CHECK
+        ic = _SVG_SPIN if active else _CHECK
         cls = "active" if active else "done"
         tx = (f'<span class="ao-log-tx"><span class="ao-glow">{html.escape(label)}</span></span>'
               if active else f'<span class="ao-log-tx">{html.escape(label)}</span>')
@@ -643,9 +641,8 @@ class Trace:
         if self.finished:
             head = ""
         else:
-            head = (_loader_html() +
-                    '<div class="ao-log-cap"><span class="ao-glow">'
-                    f'{html.escape(self.steps[-1]["label"])}</span></div>')
+            head = (_loader_html() + f'{html.escape(self.steps[-1]["label"])}'
+                    '</span></span></div>')
         js = """
 <script>
 (function(){
@@ -1184,7 +1181,7 @@ def run_simulation(trace: "Trace", prompt: str, uploads: list, ctx: dict):
 # Tampilan
 # --------------------------------------------------------------------------- #
 def render_message(m: dict, idx: int):
-    with st.chat_message(m["role"], avatar=":material/auto_awesome:" if m["role"] == "assistant" else ":material/person:"):
+    with st.chat_message(m["role"], avatar=None if m["role"] == "assistant" else ":material/person:"):
         if m.get("image"):
             st.image(m["image"], width=240)
         if m.get("attachments"):
@@ -1195,7 +1192,8 @@ def render_message(m: dict, idx: int):
         for j, (name, data) in enumerate(m.get("downloads", [])):
             st.download_button(f"⬇️ Unduh {name}", data, file_name=name, key=f"dl_{idx}_{j}")
         if m["role"] == "assistant" and m.get("duration_label"):
-            st.markdown(f'<div class="ao-done">{_SVG_CHECK}<span>{_md(m["duration_label"])}</span></div>',
+            st.markdown(f'<div class="ao-done"><span class="ao-done-ic">{_CHECK}</span>'
+                        f'<span>{_md(m["duration_label"])}</span></div>',
                         unsafe_allow_html=True)
 
 
@@ -1435,8 +1433,8 @@ def main():
     start = time.time()
     error = None
     answer, downloads, model_user_text = "", [], prompt
-    with st.chat_message("assistant", avatar=":material/auto_awesome:"):
-        trace = Trace(st.empty(), height=300)
+    with st.chat_message("assistant"):
+        trace = Trace(st.empty(), height=240)
         try:
             if ss.simulate:
                 answer, model_user_text, downloads = run_simulation(trace, prompt, uploads, ctx)
@@ -1463,7 +1461,8 @@ def main():
             st.markdown(answer)
             for j, (name, data) in enumerate(downloads):
                 st.download_button(f"⬇️ Unduh {name}", data, file_name=name, key=f"dl_{idx}_{j}")
-            st.markdown(f'<div class="ao-done">{_SVG_CHECK}<span>{_md(label)}</span></div>',
+            st.markdown(f'<div class="ao-done"><span class="ao-done-ic">{_CHECK}</span>'
+                        f'<span>{_md(label)}</span></div>',
                         unsafe_allow_html=True)
             user_msg["model"] = model_user_text
             ss.messages.append({"role": "assistant", "content": answer, "model": answer,
