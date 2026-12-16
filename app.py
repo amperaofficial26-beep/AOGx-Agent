@@ -120,6 +120,9 @@ header[data-testid="stHeader"]{background:transparent}
 [data-testid="stChatMessage"]:has([data-testid="stChatMessageContent"][aria-label="Chat message from assistant"]){padding-left:0!important}
 [data-testid="stChatMessage"]:has([data-testid="stChatMessageContent"][aria-label="Chat message from user"]) [data-testid="stChatMessageAvatarCustom"]{background:linear-gradient(135deg,#b13fdc,#7d22b8)!important;color:#fff!important}
 [data-testid="stChatMessageContent"] img{border-radius:10px}
+/* pesan AO tanpa bubble: teks langsung di atas latar chat */
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageContent"][aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"],
+[data-testid="stChatMessage"]:not(:has([data-testid="stChatMessageContent"][aria-label="Chat message from user"])):not(:has([data-testid="stChatMessageAvatarUser"],[data-testid="chatAvatarIcon-user"])) [data-testid="stChatMessageContent"]{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:.05rem 0!important;max-width:100%!important}
 .ao-pills{display:flex;flex-wrap:wrap;gap:.35rem;margin:0 0 .5rem}
 .ao-pill{display:inline-flex;align-items:center;gap:.3rem;font-size:.7rem;font-weight:500;padding:.16rem .55rem;border-radius:999px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);color:#f6f0fc;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ao-pill-s{opacity:.65;font-weight:400}
