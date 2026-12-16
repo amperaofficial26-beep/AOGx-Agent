@@ -131,12 +131,32 @@ header[data-testid="stHeader"]{background:transparent}
 code{font-family:'JetBrains Mono',ui-monospace,monospace!important;font-size:.86em}
 [data-testid="stExpander"],[data-testid="stStatus"]{border:1px solid var(--line)!important;border-radius:14px!important;background:rgba(18,12,25,.6)!important;margin-bottom:.5rem}
 @keyframes aoRingSpin{to{transform:rotateZ(360deg)}}
+/* loader: 2 busur tumbuh dari bawah -> tetesan naik -> putar 2x -> menutup -> jatuh */
+.ao-ld-mini{display:flex;align-items:center;gap:0;padding:0;margin:0}
+.ao-ld{position:relative;flex:none;width:34px;height:34px;display:inline-block;isolation:isolate}
+.ao-ld-bloom{position:absolute;inset:-30%;border-radius:50%;background:radial-gradient(circle,rgba(130,175,255,.3) 0%,rgba(80,110,255,.12) 45%,transparent 70%);filter:blur(3px);animation:aoBloomSeq 5.6s ease-in-out infinite}
+.ao-ld-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;display:block}
+.ao-ld-rot{transform-box:view-box;transform-origin:32px 32px;animation:aoRotSeq 5.6s linear infinite}
+.ao-ld-arc{fill:none;stroke:url(#aoRg);stroke-width:2.2;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;animation:aoArcSeq 5.6s linear infinite}
+.ao-ld-dot{fill:#fff;opacity:0;transform-box:fill-box;transform-origin:50% 50%;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px #7fb2ff) drop-shadow(0 0 11px rgba(70,120,255,.75));animation:aoDotSeq 5.6s linear infinite}
+.ao-ld-cap{font-size:.9rem;font-weight:500;display:inline-flex;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+@keyframes aoArcSeq{0%{stroke-dashoffset:100;opacity:1;stroke-width:2.2}15%{stroke-dashoffset:0;opacity:1;stroke-width:2.2}60%{stroke-dashoffset:0;opacity:1;stroke-width:2.2}78%{stroke-dashoffset:0;opacity:0;stroke-width:1.1}100%{stroke-dashoffset:100;opacity:0;stroke-width:1.1}}
+@keyframes aoRotSeq{0%,30%{transform:rotate(0deg)}60%{transform:rotate(720deg)}100%{transform:rotate(720deg)}}
+@keyframes aoDotSeq{0%,15%{opacity:0;transform:translateY(25px) scale(.7,1)}18%{opacity:1;transform:translateY(23px) scale(.72,1.3)}26%{opacity:1;transform:translateY(12px) scale(.8,1.25)}30%{opacity:1;transform:translateY(0) scale(1,1)}78%{opacity:1;transform:translateY(0) scale(1,1)}81%{opacity:1;transform:translateY(3px) scale(.8,1.25)}90%{opacity:1;transform:translateY(25px) scale(.82,1.22)}94%{opacity:0;transform:translateY(28px) scale(1,.7)}100%{opacity:0;transform:translateY(25px) scale(.7,1)}}
+@keyframes aoBloomSeq{0%,100%{opacity:.62;transform:scale(.92)}45%{opacity:.95;transform:scale(1.05)}80%{opacity:.7;transform:scale(.96)}}
+@media (prefers-reduced-motion:reduce){.ao-ld-rot{animation:none!important;transform:none!important}.ao-ld-arc{animation:none!important;stroke-dashoffset:0!important;opacity:1!important}.ao-ld-dot{opacity:1!important;transform:none!important}.ao-ld-bloom{animation:none!important}}
+/* baris loader live: iframe orb + label fase (label di-update tanpa restart animasi orb) */
+.st-key-ldrow{gap:.55rem!important;align-items:center!important;margin:0 0 .35rem!important;min-height:0!important}
+.st-key-ldrow [data-testid="stElementContainer"]{width:auto!important;flex:0 0 auto!important;min-width:0!important;overflow:visible!important}
+.st-key-ldrow [data-testid="stElementContainer"]:has(iframe){flex:0 0 auto!important;height:42px!important}
+.st-key-ldrow [data-testid="stMarkdownContainer"]{margin:0!important;padding:0!important}
+.st-key-ldrow iframe{border:0!important;background:transparent!important}
 /* teks glow warna-warni berjalan kiri -> kanan */
 .ao-glow{background:linear-gradient(90deg,#cfd8ea 0%,#8fa3c4 14%,#4fd1ff 30%,#c77be6 46%,#ff7ac2 58%,#ffd479 70%,#8fa3c4 86%,#cfd8ea 100%);background-size:280% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:aoGlowSweep 2.4s linear infinite;filter:drop-shadow(0 0 6px rgba(160,120,255,.5)) drop-shadow(0 0 12px rgba(90,170,255,.3))}
 @keyframes aoGlowSweep{from{background-position:0% 0}to{background-position:-280% 0}}
 @media (prefers-reduced-motion:reduce){.ao-glow{animation:none!important;background-position:38% 0}}
 /* log proses live tanpa kotak */
-.ao-log{display:flex;flex-direction:column;gap:.22rem;padding:.05rem 0 .5rem;font-size:.86rem;color:#a9a3b8;line-height:1.45;overflow:hidden;animation:aoIn .28s both}
+.ao-log{display:flex;flex-direction:column;gap:.22rem;padding:.05rem 0 .5rem;font-size:.86rem;color:#a9a3b8;line-height:1.45}
 /* area log live: iframe transparan tanpa kotak/scrollbar */
 [data-testid="stChatMessage"] [data-testid="stElementContainer"]:has(iframe){border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;overflow:visible!important}
 [data-testid="stChatMessage"] iframe{border:0!important;background:transparent!important;display:block;color-scheme:normal}
@@ -151,6 +171,7 @@ code{font-family:'JetBrains Mono',ui-monospace,monospace!important;font-size:.86
 .ao-spin{animation:aoRingSpin 1s linear infinite}
 .ao-log-tx{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
 .ao-log-row.done .ao-log-tx{color:#8b859e}
+.ao-log-row.active .ao-log-tx{font-weight:500}
 .ao-log-row.active .ao-log-tx{font-weight:500}
 .ao-log-sub{margin:-.02rem 0 .05rem 1.4rem;font-size:.78rem;color:#8b859e;overflow-wrap:anywhere}
 .ao-log-sub a{color:#a9c8ff;text-decoration:none;border-bottom:1px solid rgba(169,200,255,.3)}
@@ -567,124 +588,98 @@ def _loader_html() -> str:
             '<path class="ao-ld-arc" d="M 29 57.5 A 26 26 0 0 1 29 6.5" pathLength="100"/>'
             '</g>'
             '<circle class="ao-ld-dot" cx="32" cy="32" r="4.4"/>'
-            '</svg></span>'
-            '<span class="ao-ld-cap"><span class="ao-glow">')
+            '</svg></span></div>')
 
 
-_LOG_CSS = """
+LOADER_CSS = """
 <style>
-html,body{margin:0;padding:0;background:transparent;border:0;height:auto!important;min-height:0!important}
-html{overflow:hidden}
-::-webkit-scrollbar{width:0;height:0;display:none}
-.ao-logwrap{display:flex;flex-direction:column;border:0;background:transparent;padding:0;margin:0;border-radius:0;box-shadow:none}
-.ao-log{display:flex;flex-direction:column;gap:.22rem;padding:0 0 .2rem;font-family:'Inter',system-ui,-apple-system,sans-serif;font-size:.86rem;color:#a9a3b8;line-height:1.45}
-.ao-log-row{display:flex;align-items:flex-start;gap:.5rem}
-.ao-log-ic{flex:none;width:14px;height:14px;margin-top:.15rem;display:inline-flex;align-items:center;justify-content:center;color:#7c768d;font-size:.72rem;line-height:1;font-weight:700}
-.ao-log-row.done .ao-log-ic{color:#5fd08a}
-.ao-log-row.active .ao-log-ic{color:#dfe9ff}
-.ao-log-ic svg{width:14px;height:14px;display:block}
-.ao-spin{animation:aospin 1s linear infinite}
-@keyframes aospin{to{transform:rotate(360deg)}}
-.ao-log-tx{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;color:#a9a3b8}
-.ao-log-row.done .ao-log-tx{color:#8b859e}
-.ao-log-row.active .ao-log-tx{font-weight:500}
-.ao-glow{background:linear-gradient(90deg,#cfd8ea 0%,#8fa3c4 14%,#4fd1ff 30%,#c77be6 46%,#ff7ac2 58%,#ffd479 70%,#8fa3c4 86%,#cfd8ea 100%);background-size:280% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:aoglow 2.4s linear infinite;filter:drop-shadow(0 0 6px rgba(160,120,255,.5)) drop-shadow(0 0 12px rgba(90,170,255,.3))}
-@keyframes aoglow{from{background-position:0% 0}to{background-position:-280% 0}}
-.ao-log-sub{margin:-.02rem 0 .05rem 1.4rem;font-size:.78rem;color:#8b859e;overflow-wrap:anywhere}
-.ao-log-sub a{color:#a9c8ff;text-decoration:none;border-bottom:1px solid rgba(169,200,255,.3)}
-.ao-log-pre{margin:.02rem 0 .15rem 1.4rem;padding:0;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.71rem;line-height:1.5;color:#a9a3b8;white-space:pre-wrap;overflow-wrap:anywhere;max-height:110px;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,#000 68%,transparent);mask-image:linear-gradient(180deg,#000 68%,transparent)}
-.ao-log-err{margin:.02rem 0 .1rem 1.4rem;font-size:.78rem;color:#ff9d9d}
-.ao-ld-mini{display:flex;align-items:center;gap:.65rem;padding:.25rem 0 .5rem}
-.ao-ld{position:relative;flex:none;width:34px;height:34px;display:inline-block;isolation:isolate}
-.ao-ld-bloom{position:absolute;inset:-30%;border-radius:50%;background:radial-gradient(circle,rgba(130,175,255,.3) 0%,rgba(80,110,255,.12) 45%,transparent 70%);filter:blur(3px);animation:aobloom 5.6s ease-in-out infinite}
-.ao-ld-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;display:block}
-.ao-ld-rot{transform-box:view-box;transform-origin:32px 32px;animation:aoRotSeq 5.6s linear infinite}
-.ao-ld-arc{fill:none;stroke:url(#aoRg);stroke-width:2.2;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;animation:aoArcSeq 5.6s linear infinite}
-.ao-ld-dot{fill:#fff;opacity:0;transform-box:fill-box;transform-origin:50% 50%;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px #7fb2ff) drop-shadow(0 0 11px rgba(70,120,255,.75));animation:aoDotSeq 5.6s linear infinite}
-.ao-ld-cap{font-size:.9rem;font-weight:500;display:inline-flex;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-@keyframes aoArcSeq{0%{stroke-dashoffset:100;opacity:1;stroke-width:2.2}15%{stroke-dashoffset:0;opacity:1;stroke-width:2.2}60%{stroke-dashoffset:0;opacity:1;stroke-width:2.2}78%{stroke-dashoffset:0;opacity:0;stroke-width:1.1}100%{stroke-dashoffset:100;opacity:0;stroke-width:1.1}}
-@keyframes aoRotSeq{0%,30%{transform:rotate(0deg)}60%{transform:rotate(720deg)}100%{transform:rotate(720deg)}}
-@keyframes aoDotSeq{0%,15%{opacity:0;transform:translateY(25px) scale(.7,1)}18%{opacity:1;transform:translateY(23px) scale(.72,1.3)}26%{opacity:1;transform:translateY(12px) scale(.8,1.25)}30%{opacity:1;transform:translateY(0) scale(1,1)}78%{opacity:1;transform:translateY(0) scale(1,1)}81%{opacity:1;transform:translateY(3px) scale(.8,1.25)}90%{opacity:1;transform:translateY(25px) scale(.82,1.22)}94%{opacity:0;transform:translateY(28px) scale(1,.7)}100%{opacity:0;transform:translateY(25px) scale(.7,1)}}
-@keyframes aobloom{0%,100%{opacity:.62;transform:scale(.92)}45%{opacity:.95;transform:scale(1.05)}80%{opacity:.7;transform:scale(.96)}}
-@media (prefers-reduced-motion:reduce){.ao-glow,.ao-spin,.ao-ld-bloom,.ao-ld-rot,.ao-ld-dot{animation:none!important}.ao-ld-rot{transform:none!important}.ao-ld-arc{animation:none!important;stroke-dashoffset:0!important;opacity:1!important}.ao-ld-dot{opacity:1!important;transform:none!important}}
+html,body{margin:0;padding:0;background:transparent;border:0;overflow:hidden}
+.ao-ld-mini{display:flex;align-items:center;gap:0;padding:0;margin:0}
 </style>"""
 
 
 class Trace:
-    """Log aktivitas live: tanpa kotak, glow sweep, auto-scroll di dalam chat."""
+    """Log aktivitas live: iframe orb (dibuat sekali, animasi tak pernah restart) +
+    baris log native di luar iframe, jadi label fase bisa berganti mulus."""
 
     def __init__(self, holder, height: int = 0):
-        self.holder = holder
-        self.height = height
+        self.holder = holder          # slot untuk baris loader (orb + label fase)
         self.steps = []
         self.finished = False
+        self._orb_slot = None
+        self._log_slot = None
+        self._ly = None
 
     # ---- html --------------------------------------------------------------
-    def _row(self, label: str, active: bool) -> str:
-        ic = _SVG_SPIN if active else _CHECK
-        cls = "active" if active else "done"
-        tx = (f'<span class="ao-log-tx"><span class="ao-glow">{html.escape(label)}</span></span>'
-              if active else f'<span class="ao-log-tx">{html.escape(label)}</span>')
-        return f'<div class="ao-log-row {cls}"><span class="ao-log-ic">{ic}</span>{tx}</div>'
+    def _row(self, label: str) -> str:
+        return (f'<div class="ao-log-row done"><span class="ao-log-ic">{_CHECK}</span>'
+                f'<span class="ao-log-tx">{html.escape(label)}</span></div>')
 
     def _body(self) -> str:
-        """Baris log (fase yang sedang jalan ditampilkan oleh loader + caption)."""
+        """Baris log selesai + detail (baris aktif ditampilkan oleh baris loader)."""
         parts = []
-        active = len(self.steps) - 1 if self.steps and not self.finished else -1
         for i, step in enumerate(self.steps):
-            if i == active:
+            is_active = (i == len(self.steps) - 1) and not self.finished
+            if is_active:
+                for kind, content in step.get("details", []):
+                    parts.append(_log_sub_html(kind, content))
                 continue
-            parts.append(self._row(step["label"], False))
+            parts.append(self._row(step["label"]))
             for kind, content in step.get("details", []):
-                parts.append(_log_sub_html(kind, content))
-        if active >= 0:
-            for kind, content in self.steps[active].get("details", []):
                 parts.append(_log_sub_html(kind, content))
         return "".join(parts)
 
+    # ---- render ------------------------------------------------------------
+    def _ensure(self):
+        """Buat iframe orb sekali saja; animasi tidak di-restart saat label berganti."""
+        if self._orb_slot is None:
+            with self.holder.container(key="ldrow", horizontal=True, vertical_alignment="center"):
+                self._orb_slot = st.empty()
+                with self._orb_slot:
+                    components.html(LOADER_CSS + _loader_html(), height=42)
+                self._ly = st.empty()
+                with self._ly:
+                    self._cap()
+                self._log_slot = st.empty()
+
+    def _cap(self):
+        label = self.steps[-1]["label"] if self.steps else "Memproses..."
+        self._ly.markdown(f'<span class="ao-ld-cap"><span class="ao-glow">'
+                          f'{html.escape(label)}</span></span>', unsafe_allow_html=True)
+
     def _paint(self):
-        """Tulis log ke iframe transparan tanpa kotak; tinggi iframe mengikuti isi."""
-        body = self._body()
         if not self.steps:
             return
+        self._ensure()
         if self.finished:
-            head = ""
+            # bersihkan baris loader (orb + label), sisakan log ringkas
+            try:
+                if self._orb_slot is not None:
+                    self._orb_slot.empty()
+                if self._ly is not None:
+                    self._ly.empty()
+            except Exception:
+                pass
         else:
-            head = (_loader_html() + f'{html.escape(self.steps[-1]["label"])}'
-                    '</span></span></div>')
-        js = """
-<script>
-(function(){
-  var f = window.frameElement;
-  var root = document.querySelector('.ao-logwrap');
-  function fit(){
-    try {
-      if (f) {
-        f.style.setProperty('border', '0', 'important');
-        f.style.setProperty('background', 'transparent', 'important');
-        f.style.setProperty('display', 'block', 'important');
-        f.style.setProperty('width', '100%', 'important');
-        f.style.setProperty('min-width', '0', 'important');
-        f.setAttribute('scrolling', 'no');
-        f.style.setProperty('height', '10px', 'important');
-      }
-      var h = Math.ceil((root ? root.getBoundingClientRect().height : document.body.scrollHeight)) + 4;
-      if (f) { f.style.setProperty('height', h + 'px', 'important'); }
-    } catch(e) {}
-  }
-  fit();
-  try { if (window.ResizeObserver && root) { new ResizeObserver(fit).observe(root); } } catch(e) {}
-  try { if (document.fonts && document.fonts.ready) { document.fonts.ready.then(fit); } } catch(e) {}
-  setTimeout(fit, 120);
-  setTimeout(fit, 500);
-})();
-</script>"""
-        self.holder.empty()
-        init_h = 44 if self.finished else 104
-        with self.holder:
-            components.html(_LOG_CSS + '<div class="ao-logwrap">' + head +
-                            (f'<div class="ao-log">{body}</div>' if body else "") + '</div>' + js,
-                            height=init_h)
+            self._cap()
+        body = self._body()
+        if body:
+            self._log_slot.markdown(f'<div class="ao-log">{body}</div>', unsafe_allow_html=True)
+        else:
+            self._log_slot.empty()
+
+    def clear_loader(self):
+        """Hapus area loader (dipanggil main() sebelum menampilkan expander ringkas)."""
+        for slot in (self._orb_slot, self._ly, self._log_slot):
+            try:
+                if slot is not None:
+                    slot.empty()
+            except Exception:
+                pass
+        try:
+            self.holder.empty()
+        except Exception:
+            pass
 
     # ---- API ---------------------------------------------------------------
     def phase(self, label: str):
@@ -990,8 +985,8 @@ def _sim_sleep(seconds: float):
     time.sleep(max(0.0, seconds * speed))
 
 
-def _sim_step(trace: "Trace", label: str, detail: str | None = None, delay: float = 0.8):
-    """Satu langkah log aktivitas: update fase animasi, opsional detail, lalu jeda."""
+def _sim_step(trace: "Trace", label: str, detail: str | None = None, delay: float = 3.0):
+    """Satu langkah log aktivitas: update fase animasi, opsional detail, lalu jeda 3 detik."""
     trace.phase(label)
     if detail:
         trace.detail("text", detail)
@@ -1019,8 +1014,7 @@ def sim_command(prompt: str, uploads: list) -> tuple[str, str]:
 
 
 def _sim_greeting(rest: str, trace: "Trace") -> str:
-    _sim_step(trace, "Thinking...", None, 0.9)
-    _sim_step(trace, "Menyusun sapaan ramah...", None, 0.8)
+    _sim_step(trace, "Thinking...", None, 3.0)
     answer = random.choice(SIM_GREETINGS)
     if rest:
         answer += f"\n\nKamu bilang: _“{rest[:160]}_” — aku catat ya. 😊"
@@ -1039,16 +1033,16 @@ def _sim_code(topic: str, trace: "Trace") -> str:
     item = _sim_pick_code(topic)
     code = item["code"]
     n_lines = code.count("\n") + 1
-    _sim_step(trace, "Thinking...", f"Memahami permintaan: {(topic or 'contoh kode')[:120]}", 1.0)
-    _sim_step(trace, "Menyusun struktur kode...", item["title"], 0.7)
+    _sim_step(trace, "Thinking...", f"Memahami permintaan: {(topic or 'contoh kode')[:120]}", 3.0)
+    _sim_step(trace, "Menyusun struktur kode...", item["title"], 3.0)
     trace.phase("Writing...")
     lines = code.splitlines()
     diff = "\n".join(["--- /dev/null", f"+++ b/{item['file']}",
                       f"@@ -0,0 +1,{len(lines)} @@"] + [f"+{ln}" for ln in lines])
     trace.detail("diff", diff)
-    _sim_sleep(1.1)
-    _sim_step(trace, f"Menulis {n_lines} baris kode ({item['file']})...", None, 0.9)
-    _sim_step(trace, "Merapikan format & mengecek sintaks...", None, 0.8)
+    _sim_sleep(3.0)
+    _sim_step(trace, f"Menulis {n_lines} baris kode ({item['file']})...", None, 3.0)
+    _sim_step(trace, "Merapikan format & mengecek sintaks...", None, 3.0)
     bullets = "\n".join(f"- {n}" for n in item["notes"])
     answer = (f"Berikut **{item['title'].lower()}** yang siap dipakai:\n\n"
               f"```python\n{code}\n```\n\n**Penjelasan singkat:**\n{bullets}\n\n{SIM_NOTE}")
@@ -1079,14 +1073,14 @@ def _sim_image_stats(data: bytes) -> dict:
 
 def _sim_image(prompt: str, uploads: list, trace: "Trace") -> str:
     images = [(n, d) for n, d in uploads if tools.file_ext(n) in tools.IMAGE_EXTS]
-    _sim_step(trace, "Reading...", None, 0.8)
+    _sim_step(trace, "Reading...", None, 3.0)
     if not images:
-        _sim_step(trace, "Mencari gambar terlampir...", None, 0.9)
+        _sim_step(trace, "Mencari gambar terlampir...", None, 3.0)
         trace.detail("error", "Tidak ada gambar terlampir pada pesan ini.")
         return ("Aku belum menemukan gambar di pesan ini. 🤔 Lampirkan lewat tombol **Gambar** "
                 "di kolom input, lalu kirim lagi dengan awalan **A**.\n\n" + SIM_NOTE)
     name, data = images[-1]
-    _sim_step(trace, f"Reading gambar {name}...", None, 1.0)
+    _sim_step(trace, f"Reading gambar {name}...", None, 3.0)
     try:
         info = _sim_image_stats(data)
     except Exception as exc:
@@ -1094,10 +1088,10 @@ def _sim_image(prompt: str, uploads: list, trace: "Trace") -> str:
         return f"Gambar `{name}` tidak bisa dibaca ({exc}). Coba unggah ulang format JPG/PNG.\n\n{SIM_NOTE}"
     dims = f"{info['width']}×{info['height']} px"
     trace.detail("page", {"title": name, "summary": f"{dims} · {info['format']} · {info['mode']}"})
-    _sim_step(trace, "Mengenali komposisi visual...", None, 0.9)
+    _sim_step(trace, "Mengenali komposisi visual...", None, 3.0)
     ratio = f"{info['ratio']:.2f}".replace(".", ",")
     trace.detail("text", f"orientasi {info['orient']} (rasio {ratio}) · kecerahan ~{info['bright']}%")
-    _sim_step(trace, "Menyusun analisis...", None, 0.8)
+    _sim_step(trace, "Menyusun analisis...", None, 3.0)
 
     bright = info["bright"]
     mood = "terang dan bersih" if bright >= 70 else ("seimbang" if bright >= 40 else "gelap dan dramatis")
@@ -1127,15 +1121,15 @@ _SIM_LANG = {
 def _sim_file(prompt: str, uploads: list, trace: "Trace") -> str:
     docs = [(n, d) for n, d in uploads]
     non_img = [(n, d) for n, d in docs if tools.file_ext(n) not in tools.IMAGE_EXTS]
-    _sim_step(trace, "Reading...", None, 0.8)
+    _sim_step(trace, "Reading...", None, 3.0)
     targets = non_img or docs
     if not targets:
-        _sim_step(trace, "Mencari file terlampir...", None, 0.9)
+        _sim_step(trace, "Mencari file terlampir...", None, 3.0)
         trace.detail("error", "Tidak ada file terlampir pada pesan ini.")
         return ("Aku belum menemukan file di pesan ini. 🤔 Lampirkan lewat tombol **File** "
                 "di kolom input, lalu kirim lagi dengan awalan **AF**.\n\n" + SIM_NOTE)
     name, data = targets[-1]
-    _sim_step(trace, f"Reading file {name}...", None, 0.9)
+    _sim_step(trace, f"Reading file {name}...", None, 3.0)
     text, note = tools.extract_file_text(name, data)
     if text is None:
         trace.detail("error", note or "File tidak bisa dibaca.")
@@ -1145,9 +1139,9 @@ def _sim_file(prompt: str, uploads: list, trace: "Trace") -> str:
     lines = text.splitlines()
     words = len(text.split())
     ext = tools.file_ext(name)
-    _sim_step(trace, "Mengekstrak teks...", None, 0.9)
+    _sim_step(trace, "Mengekstrak teks...", None, 3.0)
     trace.detail("text", f"{len(text)} karakter · {len(lines)} baris · {words} kata")
-    _sim_step(trace, "Meringkas isi file...", None, 0.9)
+    _sim_step(trace, "Meringkas isi file...", None, 3.0)
     trace.detail("page", {"title": name,
                           "summary": f"{len(lines)} baris · {words} kata · {fmt_size(len(data))}"})
 
@@ -1189,8 +1183,8 @@ def run_simulation(trace: "Trace", prompt: str, uploads: list, ctx: dict):
     elif cmd == "AF":
         answer = _sim_file(prompt, uploads, trace)
     else:
-        _sim_step(trace, "Thinking...", None, 0.8)
-        _sim_step(trace, "Menyiapkan panduan simulasi...", None, 0.7)
+        _sim_step(trace, "Thinking...", None, 3.0)
+        _sim_step(trace, "Menyiapkan panduan simulasi...", None, 3.0)
         answer = f"{SIM_HELP}\n\n{SIM_NOTE}"
     return answer, prompt, downloads
 
@@ -1466,7 +1460,7 @@ def main():
         idx = len(ss.messages)
         if error:
             label = f"Gagal setelah {duration} detik"
-            trace.holder.empty()
+            trace.clear_loader()
             _steps_block({"steps": trace.steps, "duration_label": label}, expanded=True)
             st.error(error)
             user_msg["skip"] = True
@@ -1474,7 +1468,7 @@ def main():
                                 "error": True, "steps": trace.steps, "duration_label": label})
         else:
             label = f"Selesai dalam {duration} detik"
-            trace.holder.empty()
+            trace.clear_loader()
             _steps_block({"steps": trace.steps, "duration_label": label})
             st.markdown(answer)
             for j, (name, data) in enumerate(downloads):
