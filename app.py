@@ -146,11 +146,11 @@ code{font-family:'JetBrains Mono',ui-monospace,monospace!important;font-size:.86
 @keyframes aoBloomSeq{0%,100%{opacity:.62;transform:scale(.92)}45%{opacity:.95;transform:scale(1.05)}80%{opacity:.7;transform:scale(.96)}}
 @media (prefers-reduced-motion:reduce){.ao-ld-rot{animation:none!important;transform:none!important}.ao-ld-arc{animation:none!important;stroke-dashoffset:0!important;opacity:1!important}.ao-ld-dot{opacity:1!important;transform:none!important}.ao-ld-bloom{animation:none!important}}
 /* baris loader live: iframe orb + label fase (label di-update tanpa restart animasi orb) */
-.st-key-ldrow{gap:.55rem!important;align-items:center!important;margin:0 0 .35rem!important;min-height:0!important}
+.st-key-ldrow{gap:.55rem!important;align-items:center!important;margin:0 0 .1rem!important;min-height:0!important;row-gap:0!important}
 .st-key-ldrow [data-testid="stElementContainer"]{width:auto!important;flex:0 0 auto!important;min-width:0!important;overflow:visible!important}
-.st-key-ldrow [data-testid="stElementContainer"]:has(iframe){flex:0 0 auto!important;height:42px!important}
-.st-key-ldrow [data-testid="stMarkdownContainer"]{margin:0!important;padding:0!important}
-.st-key-ldrow iframe{border:0!important;background:transparent!important}
+.st-key-ldrow [data-testid="stElementContainer"]:has(iframe){flex:0 0 42px!important;width:42px!important;height:42px!important;min-width:42px!important;overflow:visible!important}
+.st-key-ldrow [data-testid="stMarkdownContainer"]{margin:0!important;padding:0!important;line-height:1.2!important}
+.st-key-ldrow iframe{border:0!important;background:transparent!important;width:42px!important;height:42px!important;display:block!important;overflow:visible!important}
 /* teks glow warna-warni berjalan kiri -> kanan */
 .ao-glow{background:linear-gradient(90deg,#cfd8ea 0%,#8fa3c4 14%,#4fd1ff 30%,#c77be6 46%,#ff7ac2 58%,#ffd479 70%,#8fa3c4 86%,#cfd8ea 100%);background-size:280% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:aoGlowSweep 2.4s linear infinite;filter:drop-shadow(0 0 6px rgba(160,120,255,.5)) drop-shadow(0 0 12px rgba(90,170,255,.3))}
 @keyframes aoGlowSweep{from{background-position:0% 0}to{background-position:-280% 0}}
@@ -591,11 +591,14 @@ def _loader_html() -> str:
             '</svg></span></div>')
 
 
-LOADER_CSS = """
-<style>
-html,body{margin:0;padding:0;background:transparent;border:0;overflow:hidden}
-.ao-ld-mini{display:flex;align-items:center;gap:0;padding:0;margin:0}
-</style>"""
+# Aturan loader diambil dari CSS global supaya iframe orb punya gaya yang sama persis.
+_LOADER_RULES = CSS[CSS.index("/* loader: 2 busur"):CSS.index("/* teks glow warna-warni")]
+LOADER_CSS = ('<style>'
+              'html,body{margin:0;padding:0;background:transparent;border:0;overflow:hidden;'
+              'width:100%;height:100%}'
+              '::-webkit-scrollbar{width:0;height:0;display:none}'
+              + _LOADER_RULES +
+              '</style>')
 
 
 class Trace:
@@ -609,6 +612,8 @@ class Trace:
         self._orb_slot = None
         self._log_slot = None
         self._ly = None
+        self._root = None
+        self._rowc = None
 
     # ---- html --------------------------------------------------------------
     def _row(self, label: str) -> str:
@@ -631,16 +636,20 @@ class Trace:
 
     # ---- render ------------------------------------------------------------
     def _ensure(self):
-        """Buat iframe orb sekali saja; animasi tidak di-restart saat label berganti."""
+        """Buat iframe orb sekali saja; animasi tidak di-restart saat label berganti.
+        Baris loader (orb + label fase) sejajar horizontal; baris log di bawahnya (di luar baris)."""
         if self._orb_slot is None:
-            with self.holder.container(key="ldrow", horizontal=True, vertical_alignment="center"):
+            self._root = self.holder.container()
+            with self._root:
+                self._rowc = st.container(key="ldrow", horizontal=True, vertical_alignment="center")
+                self._log_slot = st.empty()
+            with self._rowc:
                 self._orb_slot = st.empty()
                 with self._orb_slot:
                     components.html(LOADER_CSS + _loader_html(), height=42)
                 self._ly = st.empty()
                 with self._ly:
                     self._cap()
-                self._log_slot = st.empty()
 
     def _cap(self):
         label = self.steps[-1]["label"] if self.steps else "Memproses..."
@@ -670,16 +679,12 @@ class Trace:
 
     def clear_loader(self):
         """Hapus area loader (dipanggil main() sebelum menampilkan expander ringkas)."""
-        for slot in (self._orb_slot, self._ly, self._log_slot):
-            try:
-                if slot is not None:
-                    slot.empty()
-            except Exception:
-                pass
         try:
             self.holder.empty()
         except Exception:
             pass
+        self._orb_slot = self._ly = self._log_slot = None
+        self._root = self._rowc = None
 
     # ---- API ---------------------------------------------------------------
     def phase(self, label: str):
