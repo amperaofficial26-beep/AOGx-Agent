@@ -10,7 +10,7 @@ Jika ada beberapa file sekaligus, urutan prioritas yang dipakai: **webm → mp4 
 (webm dipilih lebih dulu karena bisa berlatar transparan).
 
 Jika file ada, loader chat otomatis memutarnya (loop, muted, autoplay, inline) di samping
-teks fase (`Thinking...`, `Writing...`, `Reading...`) pada ukuran 44×44 px. Jika tidak ada,
+teks fase (`Thinking...`, `Writing...`, `Reading...`) pada ukuran 40×40 px. Jika tidak ada,
 aplikasi memakai animasi SVG bawaan (2 busur → tetesan → lingkaran berputar → menutup → jatuh).
 
 File bawaan saat ini:

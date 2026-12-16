@@ -133,7 +133,7 @@ code{font-family:'JetBrains Mono',ui-monospace,monospace!important;font-size:.86
 @keyframes aoRingSpin{to{transform:rotateZ(360deg)}}
 /* loader: 2 busur tumbuh dari bawah -> tetesan naik -> putar 2x -> menutup -> jatuh */
 .ao-ld-mini{display:flex;align-items:center;justify-content:center;height:100%;width:100%;gap:0;padding:0;margin:0}
-.ao-ld{position:relative;flex:none;width:36px;height:36px;display:inline-block;isolation:isolate}
+.ao-ld{position:relative;flex:none;width:32px;height:32px;display:inline-block;isolation:isolate}
 .ao-ld-bloom{position:absolute;inset:-30%;border-radius:50%;background:radial-gradient(circle,rgba(130,175,255,.3) 0%,rgba(80,110,255,.12) 45%,transparent 70%);filter:blur(3px);animation:aoBloomSeq 5.6s ease-in-out infinite}
 .ao-ld-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;display:block}
 .ao-ld-rot{transform-box:view-box;transform-origin:32px 32px;animation:aoRotSeq 5.6s linear infinite}
@@ -150,9 +150,11 @@ code{font-family:'JetBrains Mono',ui-monospace,monospace!important;font-size:.86
 /* baris loader live: iframe orb + label fase (label di-update tanpa restart animasi orb) */
 .st-key-ldrow{gap:.55rem!important;align-items:center!important;margin:0 0 .1rem!important;min-height:0!important;row-gap:0!important}
 .st-key-ldrow [data-testid="stElementContainer"]{width:auto!important;flex:0 0 auto!important;min-width:0!important;overflow:visible!important}
-.st-key-ldrow [data-testid="stElementContainer"]:has(iframe){flex:0 0 44px!important;width:44px!important;height:44px!important;min-width:44px!important;overflow:visible!important}
-.st-key-ldrow [data-testid="stMarkdownContainer"]{margin:0!important;padding:0!important;line-height:1.2!important}
-.st-key-ldrow iframe{border:0!important;background:transparent!important;width:44px!important;height:44px!important;display:block!important;overflow:visible!important}
+.st-key-ldrow [data-testid="stElementContainer"]:has(iframe){flex:0 0 40px!important;width:40px!important;height:40px!important;min-width:40px!important;overflow:visible!important}
+.st-key-ldrow [data-testid="stMarkdownContainer"]{display:flex!important;align-items:center!important;height:40px!important;margin:0!important;padding:0!important;line-height:1!important}
+.st-key-ldrow [data-testid="stMarkdownContainer"] p{margin:0!important;padding:0!important;line-height:1!important}
+.st-key-ldrow [data-testid="stElementContainer"]{align-items:center!important}
+.st-key-ldrow iframe{border:0!important;background:transparent!important;width:40px!important;height:40px!important;display:block!important;overflow:visible!important}
 /* teks glow warna-warni berjalan kiri -> kanan */
 .ao-glow{background:linear-gradient(90deg,#cfd8ea 0%,#8fa3c4 14%,#4fd1ff 30%,#c77be6 46%,#ff7ac2 58%,#ffd479 70%,#8fa3c4 86%,#cfd8ea 100%);background-size:280% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:aoGlowSweep 2.4s linear infinite;filter:drop-shadow(0 0 6px rgba(160,120,255,.5)) drop-shadow(0 0 12px rgba(90,170,255,.3))}
 @keyframes aoGlowSweep{from{background-position:0% 0}to{background-position:-280% 0}}
@@ -724,7 +726,7 @@ class Trace:
             with self._rowc:
                 self._orb_slot = st.empty()
                 with self._orb_slot:
-                    components.html(LOADER_CSS + _loader_html() + LOADER_JS, height=44)
+                    components.html(LOADER_CSS + _loader_html() + LOADER_JS, height=40)
                 self._ly = st.empty()
                 with self._ly:
                     self._cap()
