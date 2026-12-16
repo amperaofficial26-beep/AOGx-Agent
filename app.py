@@ -140,6 +140,8 @@ code{font-family:'JetBrains Mono',ui-monospace,monospace!important;font-size:.86
 .ao-ld-arc{fill:none;stroke:url(#aoRg);stroke-width:2.2;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;animation:aoArcSeq 5.6s linear infinite}
 .ao-ld-dot{fill:#fff;opacity:0;transform-box:fill-box;transform-origin:50% 50%;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px #7fb2ff) drop-shadow(0 0 11px rgba(70,120,255,.75));animation:aoDotSeq 5.6s linear infinite}
 .ao-ld-cap{font-size:.9rem;font-weight:500;display:inline-flex;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.ao-ld-media{display:inline-flex;align-items:center;justify-content:center;overflow:visible}
+.ao-ld-vid{width:100%;height:100%;object-fit:contain;display:block;background:transparent;border-radius:50%}
 @keyframes aoArcSeq{0%{stroke-dashoffset:100;opacity:1;stroke-width:2.2}15%{stroke-dashoffset:0;opacity:1;stroke-width:2.2}60%{stroke-dashoffset:0;opacity:1;stroke-width:2.2}78%{stroke-dashoffset:0;opacity:0;stroke-width:1.1}100%{stroke-dashoffset:100;opacity:0;stroke-width:1.1}}
 @keyframes aoRotSeq{0%,30%{transform:rotate(0deg)}60%{transform:rotate(720deg)}100%{transform:rotate(720deg)}}
 @keyframes aoDotSeq{0%,15%{opacity:0;transform:translateY(25px) scale(.7,1)}18%{opacity:1;transform:translateY(23px) scale(.72,1.3)}26%{opacity:1;transform:translateY(12px) scale(.8,1.25)}30%{opacity:1;transform:translateY(0) scale(1,1)}78%{opacity:1;transform:translateY(0) scale(1,1)}81%{opacity:1;transform:translateY(3px) scale(.8,1.25)}90%{opacity:1;transform:translateY(25px) scale(.82,1.22)}94%{opacity:0;transform:translateY(28px) scale(1,.7)}100%{opacity:0;transform:translateY(25px) scale(.7,1)}}
@@ -569,8 +571,11 @@ def steps_html(steps) -> str:
 
 
 def _loader_html() -> str:
-    """Animasi berurutan: 2 busur tumbuh dari bawah -> tetesan naik ke pusat ->
-    lingkaran berputar 2x -> busur menutup & hilang -> titik jatuh -> ulang."""
+    """Loader: pakai video assets/loading.* bila tersedia, kalau tidak pakai animasi SVG
+    berurutan (2 busur tumbuh dari bawah -> tetesan naik -> putar 2x -> menutup -> jatuh)."""
+    uri, ext = loader_video_uri()
+    if uri:
+        return '<div class="ao-ld-mini">' + _loader_video_html(uri, ext) + '</div>'
     return ('<div class="ao-ld-mini">'
             '<span class="ao-ld"><span class="ao-ld-bloom"></span>'
             '<svg class="ao-ld-svg" viewBox="0 0 64 64" aria-hidden="true">'
@@ -591,6 +596,65 @@ def _loader_html() -> str:
             '</svg></span></div>')
 
 
+# Video loader (opsional): taruh file di assets/loading.(mp4|webm|gif).
+# Jika ada, animasi loading memakai video itu; jika tidak, pakai animasi SVG bawaan.
+LOADER_VIDEO_EXTS = ("mp4", "webm", "gif")
+LOADER_VIDEO_MIME = {"mp4": "video/mp4", "webm": "video/webm", "gif": "image/gif"}
+_LOADER_VIDEO_CACHE = {}
+
+
+MAX_LOADER_VIDEO_BYTES = 12 * 1024 * 1024
+
+
+def loader_video_path():
+    """Cari file video loader di assets/ (dipakai untuk animasi loading)."""
+    here = globals().get("__file__")
+    if not here:
+        cand = os.path.join(os.getcwd(), "app.py")
+        here = cand if os.path.isfile(cand) else os.getcwd()
+    base = os.path.join(os.path.dirname(os.path.abspath(here)), "assets")
+    for name in ("loading", "loader"):
+        for ext in LOADER_VIDEO_EXTS:
+            path = os.path.join(base, f"{name}.{ext}")
+            if os.path.isfile(path):
+                return path
+    return ""
+
+
+def loader_video_uri() -> tuple[str, str]:
+    """Kembalikan (data_uri, ext) video loader, atau ("", "") kalau tidak ada."""
+    path = loader_video_path()
+    if not path:
+        return "", ""
+    try:
+        stamp = os.path.getmtime(path)
+    except OSError:
+        return "", ""
+    cached = _LOADER_VIDEO_CACHE.get(path)
+    if cached and cached[0] == stamp:
+        return cached[1], cached[2]
+    try:
+        if os.path.getsize(path) > MAX_LOADER_VIDEO_BYTES:
+            return "", ""   # terlalu besar untuk ditanam sebagai data-URI -> pakai animasi SVG
+        with open(path, "rb") as fh:
+            raw = fh.read()
+    except OSError:
+        return "", ""
+    ext = path.rsplit(".", 1)[-1].lower()
+    mime = LOADER_VIDEO_MIME.get(ext, "video/mp4")
+    uri = f"data:{mime};base64," + base64.b64encode(raw).decode("ascii")
+    _LOADER_VIDEO_CACHE[path] = (stamp, uri, ext)
+    return uri, ext
+
+
+def _loader_video_html(uri: str, ext: str) -> str:
+    if ext == "gif":
+        return (f'<span class="ao-ld ao-ld-media"><img class="ao-ld-vid" src="{uri}" alt="">'
+                '</span>')
+    return ('<span class="ao-ld ao-ld-media"><video class="ao-ld-vid" src="' + uri + '" '
+            'autoplay muted loop playsinline preload="auto"></video></span>')
+
+
 # Aturan loader diambil dari CSS global supaya iframe orb punya gaya yang sama persis.
 _LOADER_RULES = CSS[CSS.index("/* loader: 2 busur"):CSS.index("/* teks glow warna-warni")]
 LOADER_CSS = ('<style>'
@@ -599,6 +663,18 @@ LOADER_CSS = ('<style>'
               '::-webkit-scrollbar{width:0;height:0;display:none}'
               + _LOADER_RULES +
               '</style>')
+
+
+LOADER_JS = """
+<script>
+(function(){
+  var v = document.querySelector('video.ao-ld-vid');
+  if (!v) return;
+  v.muted = true; v.loop = true; v.playsInline = true;
+  var p = v.play();
+  if (p && p.catch) p.catch(function(){ try { v.setAttribute('controls', ''); } catch(e) {} });
+})();
+</script>"""
 
 
 class Trace:
@@ -646,7 +722,7 @@ class Trace:
             with self._rowc:
                 self._orb_slot = st.empty()
                 with self._orb_slot:
-                    components.html(LOADER_CSS + _loader_html(), height=42)
+                    components.html(LOADER_CSS + _loader_html() + LOADER_JS, height=42)
                 self._ly = st.empty()
                 with self._ly:
                     self._cap()
