@@ -4,6 +4,7 @@ Satu halaman chat Streamlit yang terhubung ke model AO_Qwen3VL_Agent_v1 di Googl
 lewat URL publik Gradio (.gradio.live), lengkap dengan tool calling
 (web_search, read_url, edit_file).
 """
+import base64
 import concurrent.futures as cf
 import html
 import io
@@ -49,6 +50,11 @@ CARDS = [
     ("file", ICON_FILE, "Analisis", "Analisis File", "Baca, rangkum, dan edit gambar, PDF, atau file kode."),
 ]
 
+_SVG_CHECK = ('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" '
+              'stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>')
+_SVG_SPIN = ('<svg class="ao-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" '
+             'stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9" /></svg>')
+
 SPARKLE = ("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24'%3E"
            "%3Cpath fill='%23c77be6' d='M12 1.5c.6 5.6 4.9 9.9 10.5 10.5-5.6.6-9.9 4.9-10.5 10.5C11.4 16.9 7.1 12.6 1.5 12 7.1 11.4 11.4 7.1 12 1.5z'/%3E%3C/svg%3E")
 
@@ -80,9 +86,9 @@ header[data-testid="stHeader"]{background:transparent}
 .st-key-composer textarea{padding:.4rem .2rem .4rem 2.3rem!important;font-size:.95rem;color:var(--text)!important;min-height:64px}
 .st-key-composer textarea::placeholder{color:#7d7589}
 .st-key-composer [data-testid="InputInstructions"]{display:none}
-.st-key-composer [data-testid="stHorizontalBlock"]:not(.st-key-attach){flex-wrap:nowrap!important;align-items:center;gap:.15rem}
-.st-key-composer [data-testid="stHorizontalBlock"]:not(.st-key-attach) [data-testid="stColumn"],.st-key-composer [data-testid="stHorizontalBlock"]:not(.st-key-attach) [data-testid="column"]{flex:0 0 auto!important;width:auto!important;min-width:0!important;position:relative}
-.st-key-composer [data-testid="stHorizontalBlock"]:not(.st-key-attach)>div:nth-child(2){flex:1 1 auto!important}
+.st-key-composer [data-testid="stHorizontalBlock"]:not(.st-key-attprev){flex-wrap:nowrap!important;align-items:center;gap:.15rem}
+.st-key-composer [data-testid="stHorizontalBlock"]:not(.st-key-attprev) [data-testid="stColumn"],.st-key-composer [data-testid="stHorizontalBlock"]:not(.st-key-attprev) [data-testid="column"]{flex:0 0 auto!important;width:auto!important;min-width:0!important;position:relative}
+.st-key-composer [data-testid="stHorizontalBlock"]:not(.st-key-attprev)>div:nth-child(3){flex:1 1 auto!important}
 .st-key-composer [data-testid="stPopover"] button{background:transparent;border:0;color:#d4ccdd;font-size:.75rem;padding:.3rem .55rem;min-height:0;gap:.35rem;box-shadow:none}
 .st-key-composer [data-testid="stPopover"] button:hover{color:#fff;background:rgba(255,255,255,.06)}
 .st-key-composer [data-testid="stPopover"] button p{font-size:.75rem}
@@ -120,17 +126,43 @@ header[data-testid="stHeader"]{background:transparent}
 .stMarkdown pre,[data-testid="stCode"] pre{border-radius:12px;border:1px solid var(--line);background:#0a0710!important}
 code{font-family:'JetBrains Mono',ui-monospace,monospace!important;font-size:.86em}
 [data-testid="stExpander"],[data-testid="stStatus"]{border:1px solid var(--line)!important;border-radius:14px!important;background:rgba(18,12,25,.6)!important;margin-bottom:.5rem}
-.ao-live{display:flex;align-items:center;gap:.7rem;font-size:.93rem;padding:.25rem 0 .45rem}
-.ao-think{position:relative;display:inline-flex;align-items:center;gap:5px;flex:none;height:20px;padding:0 2px}
-.ao-think::before{content:"";position:absolute;inset:-6px -8px;border-radius:999px;background:radial-gradient(closest-side,rgba(192,107,224,.35),transparent 78%);filter:blur(2px);animation:aoHalo 1.9s ease-in-out infinite;z-index:0}
-.ao-think i{position:relative;z-index:1;width:7px;height:7px;border-radius:50%;background:linear-gradient(135deg,#4fd1ff 0%,#c06be0 55%,#ff4fa8 100%);box-shadow:0 0 8px rgba(192,107,224,.55);animation:aoBounce 1.2s cubic-bezier(.45,0,.55,1) infinite}
-.ao-think i:nth-child(2){animation-delay:.15s}
-.ao-think i:nth-child(3){animation-delay:.3s}
-@keyframes aoBounce{0%,70%,100%{transform:translateY(0) scale(.72);opacity:.4;box-shadow:0 0 8px rgba(192,107,224,.35)}30%{transform:translateY(-6px) scale(1.12);opacity:1;box-shadow:0 0 16px rgba(255,79,168,.9)}}
-@keyframes aoHalo{0%,100%{opacity:.35;transform:scale(.92)}50%{opacity:.85;transform:scale(1.08)}}
-@media (prefers-reduced-motion:reduce){.ao-think i,.ao-think::before,.ao-shimmer{animation:none!important}}
-.ao-shimmer{background:linear-gradient(90deg,#9b94a6 0%,#f4f0f8 42%,#c06be0 58%,#9b94a6 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:aoShimmer 2.1s linear infinite}
-@keyframes aoShimmer{to{background-position:-220% 0}}
+/* loader: bola bercahaya + cincin 3D (referensi AI thinking) */
+.ao-ld-wrap{display:flex;flex-direction:column;align-items:center;padding:.55rem 0 .8rem;animation:aoIn .3s both}
+.ao-ld{position:relative;width:92px;height:92px;perspective:340px;transform-style:preserve-3d;isolation:isolate}
+.ao-ld-bloom{position:absolute;inset:-22%;border-radius:50%;background:radial-gradient(circle,rgba(140,190,255,.26) 0%,rgba(90,120,255,.1) 46%,transparent 70%);filter:blur(5px);animation:aoBloom 3.4s ease-in-out infinite}
+.ao-ld-tilt{position:absolute;inset:0;transform-style:preserve-3d;animation:aoTilt 6.8s ease-in-out infinite}
+.ao-ld-ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 5%,rgba(150,195,255,.45) 11%,#dce9ff 20%,#fff 27%,#a9cdff 35%,transparent 47% 57%,rgba(190,215,255,.8) 69%,#fff 77%,#88b6ff 87%,transparent 95%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2.6px),#000 calc(100% - 1.8px));mask:radial-gradient(farthest-side,transparent calc(100% - 2.6px),#000 calc(100% - 1.8px));filter:drop-shadow(0 0 4px rgba(160,200,255,.95)) drop-shadow(0 0 11px rgba(70,120,255,.6));animation:aoRingSpin 3.2s linear infinite}
+.ao-ld-core{position:absolute;left:50%;top:50%;width:38%;height:38%;transform:translate(-50%,-50%) translateZ(0);border-radius:50%;background:radial-gradient(circle at 40% 33%,#fff 0%,#f4f8ff 44%,#d0dbec 76%,#9fb1cd 100%);box-shadow:0 0 8px 2px rgba(255,255,255,.92),0 0 22px 7px rgba(150,195,255,.6),0 0 56px 18px rgba(70,120,255,.3);animation:aoCore 3.4s ease-in-out infinite}
+.ao-ld-core::after{content:"";position:absolute;left:50%;top:64%;width:72%;height:120%;transform-origin:50% 0;transform:translateX(-50%) scaleY(0);border-radius:50% 50% 50% 50%/34% 34% 66% 66%;background:linear-gradient(180deg,#fff 0%,#e8f0fc 55%,#bfcde4 100%);box-shadow:0 4px 12px rgba(120,170,255,.55);animation:aoDrip 3.4s ease-in-out infinite;pointer-events:none}
+.ao-ld-refl{width:54px;height:8px;margin-top:-3px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(150,195,255,.5) 0%,rgba(90,130,255,.16) 46%,transparent 72%);filter:blur(1.4px);animation:aoBloom 3.4s ease-in-out infinite}
+.ao-ld-cap{font-size:.88rem;font-weight:500;padding-top:.35rem}
+@keyframes aoRingSpin{to{transform:rotateZ(360deg)}}
+@keyframes aoTilt{0%,100%{transform:rotateX(62deg) rotateY(-7deg) rotateZ(-9deg)}50%{transform:rotateX(77deg) rotateY(8deg) rotateZ(11deg)}}
+@keyframes aoCore{0%,28%,76%,100%{transform:translate(-50%,-50%) translateZ(0) scale(1);border-radius:50%}42%{transform:translate(-50%,-46%) translateZ(0) scale(1.06);border-radius:50%}54%{transform:translate(-50%,-44%) translateZ(0) scale(.86,1.14);border-radius:50% 50% 48% 48%/56% 56% 44% 44%}64%{transform:translate(-50%,-48%) translateZ(0) scale(.94,1.06);border-radius:50%}}
+@keyframes aoDrip{0%,34%,82%,100%{transform:translateX(-50%) scaleY(0);opacity:0}44%{transform:translateX(-50%) scaleY(.35);opacity:.85}56%{transform:translateX(-50%) scaleY(1);opacity:1}66%{transform:translateX(-50%) scaleY(.5);opacity:.7}76%{transform:translateX(-50%) scaleY(0);opacity:0}}
+@keyframes aoBloom{0%,100%{opacity:.72;transform:scale(.95)}50%{opacity:1;transform:scale(1.06)}}
+@media (prefers-reduced-motion:reduce){.ao-ld-tilt,.ao-ld-ring,.ao-ld-core,.ao-ld-core::after,.ao-ld-bloom,.ao-ld-refl{animation:none!important}.ao-ld-tilt{transform:rotateX(68deg) rotateZ(-6deg)}}
+/* teks glow warna-warni berjalan kiri -> kanan */
+.ao-glow{background:linear-gradient(90deg,#cfd8ea 0%,#8fa3c4 14%,#4fd1ff 30%,#c77be6 46%,#ff7ac2 58%,#ffd479 70%,#8fa3c4 86%,#cfd8ea 100%);background-size:280% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:aoGlowSweep 2.4s linear infinite;filter:drop-shadow(0 0 6px rgba(160,120,255,.5)) drop-shadow(0 0 12px rgba(90,170,255,.3))}
+@keyframes aoGlowSweep{from{background-position:0% 0}to{background-position:-280% 0}}
+@media (prefers-reduced-motion:reduce){.ao-glow{animation:none!important;background-position:38% 0}}
+/* log proses live tanpa kotak */
+.ao-log{display:flex;flex-direction:column;gap:.22rem;padding:.05rem 0 .5rem;font-size:.86rem;color:#a9a3b8;line-height:1.45;overflow:hidden;animation:aoIn .28s both}
+.ao-log.ao-collapse{animation:none!important}
+.ao-log-row{display:flex;align-items:flex-start;gap:.5rem}
+.ao-log-ic{flex:none;width:14px;height:14px;margin-top:.2rem;display:inline-flex;color:#7c768d}
+.ao-log-row.done .ao-log-ic{color:#5fd08a}
+.ao-log-row.active .ao-log-ic{color:#dfe9ff}
+.ao-log-ic svg{width:14px;height:14px;display:block}
+.ao-spin{animation:aoRingSpin 1s linear infinite}
+.ao-log-tx{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.ao-log-row.done .ao-log-tx{color:#8b859e}
+.ao-log-row.active .ao-log-tx{font-weight:500}
+.ao-log-sub{margin:-.02rem 0 .05rem 1.4rem;font-size:.78rem;color:#8b859e;overflow-wrap:anywhere}
+.ao-log-sub a{color:#a9c8ff;text-decoration:none;border-bottom:1px solid rgba(169,200,255,.3)}
+.ao-log-pre{margin:.02rem 0 .15rem 1.4rem;padding:.45rem .6rem;border-radius:10px;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.71rem;line-height:1.5;color:#cbc5d9;white-space:pre-wrap;overflow-wrap:anywhere;max-height:110px;overflow:hidden;background:rgba(255,255,255,.04);-webkit-mask-image:linear-gradient(180deg,#000 72%,transparent);mask-image:linear-gradient(180deg,#000 72%,transparent)}
+.ao-log-err{margin:.02rem 0 .1rem 1.4rem;font-size:.78rem;color:#ff9d9d}
+.ao-done{display:flex;align-items:center;gap:.35rem;font-size:.74rem;color:#7f7990;padding:.1rem 0 .55rem}
 .stDownloadButton>button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:14px}
 .stDownloadButton>button:hover{border-color:var(--accent);color:#fff}
 [data-testid="stElementContainer"]:has(iframe[height="0"]){position:absolute;height:0;overflow:hidden;visibility:hidden}
@@ -152,39 +184,43 @@ EXTRA_CSS = """
 /* popup umum */
 [data-testid="stPopoverBody"]{background:#150e1d!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:18px!important;box-shadow:0 18px 50px rgba(0,0,0,.55)!important;padding:.5rem!important}
 [data-testid="stPopoverBody"]:has(.st-key-modebox){width:min(300px,94vw)!important;min-width:0!important;padding:.9rem 1rem!important}
-/* lampiran: tombol kecil + tray chip langsung di dalam kolom chat (komposer) */
-.st-key-attach{gap:.4rem!important;align-items:center;flex-wrap:wrap!important;padding:.05rem 0 .15rem!important;margin:0!important;overflow:visible!important}
-.st-key-attach [data-testid="stElementContainer"]{flex:0 0 auto!important;width:auto!important;min-width:0!important;max-width:100%}
-.st-key-attach [data-testid="stFileUploader"]{width:auto!important;max-width:100%}
-.st-key-attach [data-testid="stWidgetLabel"],.st-key-attach label{display:none!important}
+/* popup lampiran (Lampirkan) */
+[data-testid="stPopoverBody"]:has([class*="st-key-up_"]){width:min(260px,92vw)!important;max-height:none!important;overflow:visible!important;padding:.35rem!important}
+[data-testid="stPopoverBody"]:has([class*="st-key-up_"]) [data-testid="stVerticalBlock"]{gap:.1rem!important}
 [class*="st-key-up_"]{--lbl:"";--ic:none;position:relative}
-[class*="st-key-up_img"]{--lbl:"Gambar";--ic:url("__ICON_IMG__")}
-[class*="st-key-up_file"]{--lbl:"File";--ic:url("__ICON_FILE__")}
-[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"]{position:relative;display:inline-flex!important;align-items:center!important;gap:.35rem!important;padding:.3rem .62rem!important;background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.16)!important;border-radius:999px!important;min-height:0!important;height:auto!important;min-width:0!important;cursor:pointer;transition:border-color .15s,background .15s;overflow:visible!important}
-[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"]:hover{border-color:#c06be0!important;background:rgba(192,107,224,.12)!important}
-[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"]:not(:has([data-testid="stFileChips"])) button{display:none!important}
-[class*="st-key-up_"] [data-testid="stFileUploaderDropzoneInstructions"]{display:none!important}
-[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"]::before{content:"";flex:none;width:15px;height:15px;background:currentColor;color:#cfc6da;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat;pointer-events:none}
-[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"]::after{content:var(--lbl);font-size:.74rem;color:#cfc6da;pointer-events:none;white-space:nowrap}
-[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"]>span{display:none!important}
-/* saat file sudah dipilih: dropzone berubah jadi tray chip (di kolom chat), label disembunyikan */
-[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"]:has([data-testid="stFileChips"]){display:block!important;padding:0!important;border:0!important;background:transparent!important;width:100%!important}
-[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"]:has([data-testid="stFileChips"])::before,[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"]:has([data-testid="stFileChips"])::after{display:none!important}
-[class*="st-key-up_"] [data-testid="stFileChips"]{gap:.4rem!important;align-items:center}
-[class*="st-key-up_"] [data-testid="stFileChip"]{min-width:0!important;background:rgba(192,107,224,.12)!important;border:1px solid rgba(192,107,224,.34)!important;border-radius:14px!important;padding:.25rem .45rem!important;gap:.45rem!important}
-[class*="st-key-up_"] [data-testid="stFileChip"] img,[class*="st-key-up_"] [data-testid="stFileChipImagePreview"]{border-radius:8px!important;width:36px!important;height:36px!important;object-fit:cover}
-[class*="st-key-up_"] [data-testid="stFileChipName"]{font-size:.76rem!important;color:#f4eefb!important;max-width:150px}
-[class*="st-key-up_"] [data-testid="stFileChipDeleteBtn"]{display:flex!important;align-items:center}
-[class*="st-key-up_"] [data-testid="stFileChipDeleteBtn"] button{display:flex!important;align-items:center;justify-content:center;color:#d9cfe6!important;width:22px!important;height:22px!important;min-height:22px!important;border-radius:50%!important;background:transparent!important;border:0!important;padding:0!important}
-[class*="st-key-up_"] [data-testid="stFileChipDeleteBtn"] button:hover{background:rgba(255,255,255,.14)!important;color:#fff!important}
-[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"] [aria-label="Add files"]{display:inline-flex!important;align-items:center;justify-content:center;width:28px!important;height:28px!important;min-height:28px!important;padding:0!important;border-radius:50%!important;background:rgba(255,255,255,.07)!important;border:1px solid rgba(255,255,255,.18)!important;color:#d9cfe6!important}
-[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"] [aria-label="Add files"]:hover{border-color:#c06be0!important;color:#fff!important}
-/* Streamlit 1.48–1.5x: daftar file lama (di luar dropzone) tetap digaya jadi chip di kolom chat */
-[class*="st-key-up_"] [data-testid="stFileUploaderFile"]{background:rgba(192,107,224,.12)!important;border:1px solid rgba(192,107,224,.34)!important;border-radius:14px!important;padding:.25rem .45rem!important;margin:.3rem 0 0!important;gap:.45rem!important;width:auto!important}
-[class*="st-key-up_"] [data-testid="stFileUploaderFile"] img{border-radius:8px!important;width:34px!important;height:34px!important;object-fit:cover}
-[class*="st-key-up_"] [data-testid="stFileUploaderFileName"]{font-size:.76rem!important;color:#f4eefb!important;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-[class*="st-key-up_"] [data-testid="stFileUploaderDeleteBtn"] button{display:flex!important;align-items:center;justify-content:center;color:#d9cfe6!important;width:22px!important;height:22px!important;min-height:22px!important;border-radius:50%!important;background:transparent!important;border:0!important;padding:0!important}
-[class*="st-key-up_"] [data-testid="stFileUploaderPagination"]{font-size:.66rem;color:#9b94a6;margin:.2rem 0 0}
+[class*="st-key-up_img"]{--lbl:"Tambahkan gambar";--ic:url("__ICON_IMG__")}
+[class*="st-key-up_file"]{--lbl:"Tambahkan file";--ic:url("__ICON_FILE__")}
+[class*="st-key-up_"] [data-testid="stWidgetLabel"],[class*="st-key-up_"] label{display:none!important}
+[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"]{min-height:0!important;height:auto!important;padding:0!important;background:transparent!important;border:0!important;gap:.1rem!important}
+[class*="st-key-up_"] [data-testid="stFileUploaderDropzoneInstructions"],[class*="st-key-up_"] small{display:none!important}
+[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"] button{width:100%!important;justify-content:flex-start!important;gap:.9rem!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:.55rem .65rem!important;border-radius:12px!important;color:#eee8f5;min-height:0!important;height:auto!important;line-height:1.2;transition:background .15s}
+[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"] button:hover{background:rgba(255,255,255,.07)!important}
+[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"] button>*{display:none!important}
+[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"] button::before{content:"";flex:none;width:19px;height:19px;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"] button::after{content:var(--lbl);font-size:.88rem;font-weight:400}
+[class*="st-key-up_"] [data-testid="stFileUploaderFile"]{background:rgba(255,255,255,.06);border-radius:10px;margin:.15rem .2rem;padding:.2rem .45rem;width:auto!important}
+[class*="st-key-up_"] [data-testid="stFileUploaderFileName"]{font-size:.76rem;color:#e9e3f0;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[class*="st-key-up_"] [data-testid="stFileUploaderDeleteBtn"] button{width:22px!important;height:22px!important;min-height:22px!important;border-radius:50%!important;padding:0!important;background:transparent!important;border:0!important;color:#d9cfe6!important}
+[class*="st-key-up_"] [data-testid="stFileUploaderPagination"]{font-size:.66rem;color:#9b94a6;margin:.15rem 0 0}
+[class*="st-key-up_"] [data-testid="stFileChips"]{gap:.3rem!important;align-items:center;flex-wrap:wrap!important}
+[class*="st-key-up_"] [data-testid="stFileChip"]{min-width:0!important;background:rgba(192,107,224,.12)!important;border:1px solid rgba(192,107,224,.32)!important;border-radius:12px!important;padding:.2rem .4rem!important;gap:.4rem!important}
+[class*="st-key-up_"] [data-testid="stFileChip"] img,[class*="st-key-up_"] [data-testid="stFileChipImagePreview"]{border-radius:7px!important;width:30px!important;height:30px!important;object-fit:cover}
+[class*="st-key-up_"] [data-testid="stFileChipName"]{font-size:.74rem!important;color:#f2ecf9!important;max-width:130px}
+[class*="st-key-up_"] [data-testid="stFileChipDeleteBtn"] button{display:flex!important;align-items:center;justify-content:center;width:20px!important;height:20px!important;min-height:20px!important;border-radius:50%!important;background:transparent!important;border:0!important;color:#d9cfe6!important;padding:0!important}
+.ao-attach-note{color:#8b8497;font-size:.7rem;padding:.35rem .8rem .2rem;border-top:1px solid rgba(255,255,255,.09);margin-top:.3rem}
+/* preview lampiran di atas kolom chat (di dalam kotak input) */
+.st-key-attprev{flex-direction:row!important;align-items:center!important;gap:.45rem!important;flex-wrap:wrap!important;padding:0 0 .35rem!important;margin:0 0 .3rem!important;border-bottom:1px solid rgba(255,255,255,.08)}
+.st-key-attprev [data-testid="stElementContainer"]{width:auto!important;flex:0 0 auto!important}
+.ao-apv-row{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
+.ao-apv{display:flex;align-items:center;gap:.45rem;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:.22rem .55rem .22rem .28rem;max-width:200px;animation:aoIn .22s both}
+.ao-apv-img{width:40px;height:40px;border-radius:9px;object-fit:cover;display:block}
+.ao-apv-ic{width:40px;height:40px;border-radius:9px;background:rgba(192,107,224,.16);border:1px solid rgba(192,107,224,.35);display:flex;align-items:center;justify-content:center;font-size:.56rem;font-weight:600;color:#e6d6fb;letter-spacing:.03em}
+.ao-apv-meta{display:flex;flex-direction:column;min-width:0}
+.ao-apv-n{font-size:.72rem;color:#f2ecf9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px}
+.ao-apv-s{font-size:.63rem;color:#8d87a0}
+.st-key-clear_atts button{width:28px!important;height:28px!important;min-height:28px!important;padding:0!important;border-radius:50%!important;background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.14)!important;color:#b6aec4!important;box-shadow:none!important}
+.st-key-clear_atts button p{display:none!important}
+.st-key-clear_atts button:hover{color:#fff!important;border-color:#c06be0!important;background:rgba(192,107,224,.16)!important}
 /* popup mode otak: geser otak untuk pindah level */
 @property --p{syntax:'<percentage>';inherits:true;initial-value:16.667%}
 @property --mc{syntax:'<color>';inherits:true;initial-value:#4fd1ff}
@@ -216,7 +252,6 @@ EXTRA_CSS = """
 .st-key-composer [data-testid="stPopover"] button p,.st-key-composer [data-testid="stPopover"] button [data-testid="stMarkdownContainer"]{display:none!important}
 .st-key-composer [data-testid="stPopover"] button>:last-child:not(:first-child),.st-key-composer [data-testid="stPopover"] button>div>:last-child:not(:first-child){display:none!important}
 .st-key-composer [data-testid="stPopover"] button{width:34px;height:34px;min-height:34px;padding:0!important;border-radius:50%!important;justify-content:center;gap:0}
-.st-key-composer [data-testid="stHorizontalBlock"]:not(.st-key-attach) [data-testid="stColumn"]:nth-child(2){flex:1 1 auto!important}
 """
 
 
@@ -480,48 +515,189 @@ def format_results(results: list) -> str:
 # --------------------------------------------------------------------------- #
 # Jejak langkah (animasi thinking nyata)
 # --------------------------------------------------------------------------- #
-def render_detail(kind, content):
+def _log_href(url: str) -> str:
+    u = str(url or "").strip()
+    return u if u.startswith(("http://", "https://")) else "#"
+
+
+def _log_sub_html(kind, content) -> str:
+    """Satu baris detail log (tanpa kotak)."""
     if kind == "sources":
+        out = []
         for r in content:
             title = _clean(r.get("title") or r.get("url"))
             snippet = _clean(r.get("snippet", ""))[:140]
-            st.markdown(f"- [{title}]({r.get('url', '')})" + (f" — {_md(snippet)}" if snippet else ""))
-    elif kind == "page":
-        st.markdown(f"**{_md(_clean(content.get('title', '')))}**")
-        st.caption(content.get("summary", ""))
-    elif kind == "diff":
-        st.code(content, language="diff")
-    elif kind == "error":
-        st.warning(content)
-    else:
-        st.caption(str(content))
+            out.append(f'<div class="ao-log-sub">↳ <a href="{html.escape(_log_href(r.get("url", "")))}" '
+                       f'target="_blank" rel="noopener">{html.escape(title)}</a>'
+                       + (f" — {html.escape(snippet)}" if snippet else "") + "</div>")
+        return "".join(out)
+    if kind == "page":
+        return (f'<div class="ao-log-sub">↳ <b>{html.escape(_clean(content.get("title", "")))}</b>'
+                f' — {html.escape(str(content.get("summary", "")))}</div>')
+    if kind == "diff":
+        return f'<div class="ao-log-pre">{html.escape(str(content))}</div>'
+    if kind == "error":
+        return f'<div class="ao-log-err">⚠ {html.escape(str(content))}</div>'
+    return f'<div class="ao-log-sub">{html.escape(str(content))}</div>'
 
 
-def render_steps(steps):
-    for step in steps:
-        st.markdown(f"**{_md(step['label'])}**")
-        for kind, content in step["details"]:
-            render_detail(kind, content)
+def steps_html(steps) -> str:
+    """Render log aktivitas lengkap (semua baris selesai)."""
+    parts = []
+    for step in steps or []:
+        parts.append(f'<div class="ao-log-row done"><span class="ao-log-ic">{_SVG_CHECK}</span>'
+                     f'<span class="ao-log-tx">{html.escape(step["label"])}</span></div>')
+        for kind, content in step.get("details", []):
+            parts.append(_log_sub_html(kind, content))
+    return "".join(parts)
+
+
+def _loader_html() -> str:
+    """Bola bercahaya + cincin 3D yang berputar (animasi loading referensi)."""
+    return ('<div class="ao-ld-wrap"><div class="ao-ld">'
+            '<div class="ao-ld-bloom"></div>'
+            '<div class="ao-ld-tilt"><div class="ao-ld-ring"></div></div>'
+            '<div class="ao-ld-core"></div></div>'
+            '<div class="ao-ld-refl"></div></div>')
+
+
+_LOG_CSS = """
+<style>
+html,body{margin:0;padding:0;background:transparent}
+html{overflow-y:auto;overflow-x:hidden;scrollbar-width:none;-ms-overflow-style:none}
+::-webkit-scrollbar{width:0;height:0;display:none}
+.ao-log{display:flex;flex-direction:column;gap:.22rem;padding:0 0 .2rem;font-family:'Inter',system-ui,-apple-system,sans-serif;font-size:.86rem;color:#a9a3b8;line-height:1.45}
+.ao-log-row{display:flex;align-items:flex-start;gap:.5rem}
+.ao-log-ic{flex:none;width:14px;height:14px;margin-top:.2rem;display:inline-flex;color:#7c768d}
+.ao-log-row.done .ao-log-ic{color:#5fd08a}
+.ao-log-row.active .ao-log-ic{color:#dfe9ff}
+.ao-log-ic svg{width:14px;height:14px;display:block}
+.ao-spin{animation:aospin 1s linear infinite}
+@keyframes aospin{to{transform:rotate(360deg)}}
+.ao-log-tx{flex:1 1 auto;min-width:0;overflow-wrap:anywhere;color:#a9a3b8}
+.ao-log-row.done .ao-log-tx{color:#8b859e}
+.ao-log-row.active .ao-log-tx{font-weight:500}
+.ao-glow{background:linear-gradient(90deg,#cfd8ea 0%,#8fa3c4 14%,#4fd1ff 30%,#c77be6 46%,#ff7ac2 58%,#ffd479 70%,#8fa3c4 86%,#cfd8ea 100%);background-size:280% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:aoglow 2.4s linear infinite;filter:drop-shadow(0 0 6px rgba(160,120,255,.5)) drop-shadow(0 0 12px rgba(90,170,255,.3))}
+@keyframes aoglow{from{background-position:0% 0}to{background-position:-280% 0}}
+.ao-log-sub{margin:-.02rem 0 .05rem 1.4rem;font-size:.78rem;color:#8b859e;overflow-wrap:anywhere}
+.ao-log-sub a{color:#a9c8ff;text-decoration:none;border-bottom:1px solid rgba(169,200,255,.3)}
+.ao-log-pre{margin:.02rem 0 .15rem 1.4rem;padding:.45rem .6rem;border-radius:10px;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.71rem;line-height:1.5;color:#cbc5d9;white-space:pre-wrap;overflow-wrap:anywhere;max-height:110px;overflow:hidden;background:rgba(255,255,255,.04);-webkit-mask-image:linear-gradient(180deg,#000 72%,transparent);mask-image:linear-gradient(180deg,#000 72%,transparent)}
+.ao-log-err{margin:.02rem 0 .1rem 1.4rem;font-size:.78rem;color:#ff9d9d}
+.ao-ld-wrap{display:flex;flex-direction:column;align-items:center;padding:.35rem 0 .55rem}
+.ao-ld{position:relative;width:92px;height:92px;perspective:340px;transform-style:preserve-3d;isolation:isolate}
+.ao-ld-bloom{position:absolute;inset:-22%;border-radius:50%;background:radial-gradient(circle,rgba(140,190,255,.26) 0%,rgba(90,120,255,.1) 46%,transparent 70%);filter:blur(5px);animation:aobloom 3.4s ease-in-out infinite}
+.ao-ld-tilt{position:absolute;inset:0;transform-style:preserve-3d;animation:aotilt 6.8s ease-in-out infinite}
+.ao-ld-ring{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 5%,rgba(150,195,255,.45) 11%,#dce9ff 20%,#fff 27%,#a9cdff 35%,transparent 47% 57%,rgba(190,215,255,.8) 69%,#fff 77%,#88b6ff 87%,transparent 95%);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2.6px),#000 calc(100% - 1.8px));mask:radial-gradient(farthest-side,transparent calc(100% - 2.6px),#000 calc(100% - 1.8px));filter:drop-shadow(0 0 4px rgba(160,200,255,.95)) drop-shadow(0 0 11px rgba(70,120,255,.6));animation:aoring 3.2s linear infinite}
+.ao-ld-core{position:absolute;left:50%;top:50%;width:38%;height:38%;transform:translate(-50%,-50%) translateZ(0);border-radius:50%;background:radial-gradient(circle at 40% 33%,#fff 0%,#f4f8ff 44%,#d0dbec 76%,#9fb1cd 100%);box-shadow:0 0 8px 2px rgba(255,255,255,.92),0 0 22px 7px rgba(150,195,255,.6),0 0 56px 18px rgba(70,120,255,.3);animation:aocore 3.4s ease-in-out infinite}
+.ao-ld-core::after{content:"";position:absolute;left:50%;top:64%;width:72%;height:120%;transform-origin:50% 0;transform:translateX(-50%) scaleY(0);border-radius:50% 50% 50% 50%/34% 34% 66% 66%;background:linear-gradient(180deg,#fff 0%,#e8f0fc 55%,#bfcde4 100%);box-shadow:0 4px 12px rgba(120,170,255,.55);animation:aodrip 3.4s ease-in-out infinite;pointer-events:none}
+.ao-ld-refl{width:54px;height:8px;margin-top:-3px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(150,195,255,.5) 0%,rgba(90,130,255,.16) 46%,transparent 72%);filter:blur(1.4px);animation:aobloom 3.4s ease-in-out infinite}
+.ao-ld-cap{font-size:.88rem;font-weight:500;padding-top:.35rem}
+@keyframes aoring{to{transform:rotateZ(360deg)}}
+@keyframes aotilt{0%,100%{transform:rotateX(62deg) rotateY(-7deg) rotateZ(-9deg)}50%{transform:rotateX(77deg) rotateY(8deg) rotateZ(11deg)}}
+@keyframes aocore{0%,28%,76%,100%{transform:translate(-50%,-50%) translateZ(0) scale(1);border-radius:50%}42%{transform:translate(-50%,-46%) translateZ(0) scale(1.06);border-radius:50%}54%{transform:translate(-50%,-44%) translateZ(0) scale(.86,1.14);border-radius:50% 50% 48% 48%/56% 56% 44% 44%}64%{transform:translate(-50%,-48%) translateZ(0) scale(.94,1.06);border-radius:50%}}
+@keyframes aodrip{0%,34%,82%,100%{transform:translateX(-50%) scaleY(0);opacity:0}44%{transform:translateX(-50%) scaleY(.35);opacity:.85}56%{transform:translateX(-50%) scaleY(1);opacity:1}66%{transform:translateX(-50%) scaleY(.5);opacity:.7}76%{transform:translateX(-50%) scaleY(0);opacity:0}}
+@keyframes aobloom{0%,100%{opacity:.72;transform:scale(.95)}50%{opacity:1;transform:scale(1.06)}}
+.ao-logwrap{display:flex;flex-direction:column;gap:.1rem}
+.ao-log-cap{text-align:center;font-weight:500;font-size:.9rem;padding:0 0 .45rem}
+.ao-ld-wrap{padding:.25rem 0 .1rem}
+@media (prefers-reduced-motion:reduce){.ao-ld-tilt,.ao-ld-ring,.ao-ld-core,.ao-ld-core::after,.ao-ld-bloom,.ao-ld-refl,.ao-glow,.ao-spin{animation:none!important}}
+</style>"""
 
 
 class Trace:
-    def __init__(self, status, live):
-        self.status, self.live, self.steps = status, live, []
+    """Log aktivitas live: tanpa kotak, glow sweep, auto-scroll di dalam chat."""
 
+    def __init__(self, holder, height: int = 300):
+        self.holder = holder
+        self.height = height
+        self.steps = []
+        self.finished = False
+
+    # ---- html --------------------------------------------------------------
+    def _row(self, label: str, active: bool) -> str:
+        ic = _SVG_SPIN if active else _SVG_CHECK
+        cls = "active" if active else "done"
+        tx = (f'<span class="ao-log-tx"><span class="ao-glow">{html.escape(label)}</span></span>'
+              if active else f'<span class="ao-log-tx">{html.escape(label)}</span>')
+        return f'<div class="ao-log-row {cls}"><span class="ao-log-ic">{ic}</span>{tx}</div>'
+
+    def _body(self) -> str:
+        """Baris log (fase yang sedang jalan ditampilkan oleh loader + caption)."""
+        parts = []
+        active = len(self.steps) - 1 if self.steps and not self.finished else -1
+        for i, step in enumerate(self.steps):
+            if i == active:
+                continue
+            parts.append(self._row(step["label"], False))
+            for kind, content in step.get("details", []):
+                parts.append(_log_sub_html(kind, content))
+        if active >= 0:
+            for kind, content in self.steps[active].get("details", []):
+                parts.append(_log_sub_html(kind, content))
+        return "".join(parts)
+
+    def _paint(self):
+        body = self._body()
+        if not self.steps:
+            return
+        if self.finished:
+            head = ""
+        else:
+            head = (_loader_html() +
+                    '<div class="ao-log-cap"><span class="ao-glow">'
+                    f'{html.escape(self.steps[-1]["label"])}</span></div>')
+        js = """
+<script>
+(function(){
+  var f = window.frameElement;
+  if (f) { try {
+      f.style.setProperty('height', '%(h)dpx', 'important');
+      f.style.height = '%(h)dpx';
+      f.style.display = 'block';
+      f.style.border = '0';
+      f.style.minWidth = '0';
+      f.style.width = '100%%';
+      f.setAttribute('scrolling', 'no');
+    } catch(e) {} }
+  try {
+    var s = document.scrollingElement || document.documentElement;
+    if (s) { s.scrollTop = s.scrollHeight; }
+  } catch(e) {}
+})();
+</script>""" % {"h": self.height}
+        self.holder.empty()
+        with self.holder.container(height=self.height, border=False):
+            components.html(_LOG_CSS + '<div class="ao-logwrap">' + head +
+                            (f'<div class="ao-log">{body}</div>' if body else "") + '</div>' + js,
+                            height=self.height)
+
+    # ---- API ---------------------------------------------------------------
     def phase(self, label: str):
+        if self.finished:
+            return
         self.steps.append({"label": label, "details": []})
-        self.status.update(label=label, state="running")
-        self.live.markdown(
-            f'<div class="ao-live"><span class="ao-think"><i></i><i></i><i></i></span>'
-            f'<span class="ao-shimmer">{html.escape(label)}</span></div>',
-            unsafe_allow_html=True)
-        st.markdown(f"**{_md(label)}**")
+        self._paint()
 
     def detail(self, kind, content):
         if not self.steps:
             self.phase("Memproses...")
         self.steps[-1]["details"].append((kind, content))
-        render_detail(kind, content)
+        self._paint()
+
+    def finish(self):
+        """Semua baris jadi centang, loader hilang."""
+        if self.finished:
+            return
+        self.finished = True
+        self._paint()
+
+
+def _steps_block(m: dict, expanded: bool = False):
+    """Kotak log ringkas (expander) untuk pesan yang sudah selesai."""
+    if not m.get("steps"):
+        return
+    with st.expander(m.get("duration_label", "Selesai"), expanded=expanded):
+        st.markdown(f'<div class="ao-log">{steps_html(m["steps"])}</div>', unsafe_allow_html=True)
 
 
 def execute_tool(call: dict, trace: Trace, ctx: dict, edited: dict) -> dict:
@@ -1013,13 +1189,14 @@ def render_message(m: dict, idx: int):
             st.image(m["image"], width=240)
         if m.get("attachments"):
             st.markdown(attachment_pills(m["attachments"]), unsafe_allow_html=True)
-        if m["role"] == "assistant" and m.get("steps"):
-            with st.status(m.get("duration_label", "Selesai"),
-                           state="error" if m.get("error") else "complete", expanded=False):
-                render_steps(m["steps"])
+        if m["role"] == "assistant":
+            _steps_block(m)
         st.markdown(m["content"])
         for j, (name, data) in enumerate(m.get("downloads", [])):
             st.download_button(f"⬇️ Unduh {name}", data, file_name=name, key=f"dl_{idx}_{j}")
+        if m["role"] == "assistant" and m.get("duration_label"):
+            st.markdown(f'<div class="ao-done">{_SVG_CHECK}<span>{_md(m["duration_label"])}</span></div>',
+                        unsafe_allow_html=True)
 
 
 def build_history(msgs: list) -> list:
@@ -1087,20 +1264,69 @@ def submit_draft():
     ss.draft = ""
 
 
+def clear_uploads():
+    """Kosongkan tray lampiran (tombol X di preview)."""
+    ss = st.session_state
+    ss.pending_files = []
+    ss.uploader_key += 1
+
+
+def _thumb_uri(data: bytes) -> str:
+    """Thumbnail data-URI untuk preview gambar di atas kolom chat."""
+    try:
+        img = Image.open(io.BytesIO(data)).convert("RGB")
+        img.thumbnail((96, 96))
+        buf = io.BytesIO()
+        img.save(buf, "JPEG", quality=78)
+        return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+    except Exception:
+        return ""
+
+
+def attachment_preview(files) -> str:
+    cards = []
+    for f in files or []:
+        name = getattr(f, "name", str(f))
+        data = f.getvalue() if hasattr(f, "getvalue") else b""
+        size = getattr(f, "size", len(data))
+        ext = tools.file_ext(name)
+        if ext in tools.IMAGE_EXTS:
+            uri = _thumb_uri(data)
+            left = (f'<img class="ao-apv-img" src="{uri}" alt="">' if uri
+                    else f'<span class="ao-apv-ic">{html.escape((ext or "img").upper())}</span>')
+        else:
+            left = f'<span class="ao-apv-ic">{html.escape((ext or "file")[:4].upper())}</span>'
+        cards.append(f'<div class="ao-apv">{left}<span class="ao-apv-meta">'
+                     f'<span class="ao-apv-n">{html.escape(name)}</span>'
+                     f'<span class="ao-apv-s">{fmt_size(size)}</span></span></div>')
+    return f'<div class="ao-apv-row">{"".join(cards)}</div>' if cards else ""
+
+
 def render_composer():
-    """Kotak input bergaya kaca: teks, tray lampiran, Pengaturan / Opsi, mic, kirim."""
+    """Kotak input bergaya kaca: preview lampiran, teks, Lampirkan / Pengaturan / Opsi, mic, kirim."""
     ss = st.session_state
     with st.container(key="composer"):
+        tray = _current_uploads()
+        if tray:
+            with st.container(key="attprev", horizontal=True, vertical_alignment="center"):
+                st.markdown(attachment_preview(tray), unsafe_allow_html=True)
+                st.button("Hapus lampiran", key="clear_atts", icon=":material/close:",
+                          on_click=clear_uploads, help="Hapus semua lampiran")
         st.text_area("Pesan", key="draft", placeholder="Tanya apa saja...", height=68,
                      label_visibility="collapsed")
-        with st.container(key="attach", horizontal=True, vertical_alignment="center", gap="small"):
-            imgs = st.file_uploader("Gambar", type=sorted(tools.IMAGE_EXTS), accept_multiple_files=True,
-                                    key=f"up_img_{ss.uploader_key}", label_visibility="collapsed")
-            docs = st.file_uploader("File", type=sorted(tools.TEXT_EXTS | {"pdf"}),
+        c_att, c_set, _sp, c_opt, c_mic, c_send = st.columns(6, vertical_alignment="center")
+        with c_att.popover("Lampirkan", icon=":material/attach_file:", help="Lampirkan"):
+            imgs = st.file_uploader("Tambahkan gambar", type=sorted(tools.IMAGE_EXTS),
+                                    accept_multiple_files=True, key=f"up_img_{ss.uploader_key}",
+                                    label_visibility="collapsed")
+            docs = st.file_uploader("Tambahkan file", type=sorted(tools.TEXT_EXTS | {"pdf"}),
                                     accept_multiple_files=True, key=f"up_file_{ss.uploader_key}",
                                     label_visibility="collapsed")
+            st.markdown('<div class="ao-attach-note">Dikirim bersama pesan berikutnya · maks. 20 MB</div>',
+                        unsafe_allow_html=True)
+            if ss.files:
+                st.caption("File di sesi: " + ", ".join(ss.files))
         uploaded = list(imgs or []) + list(docs or [])
-        c_set, _sp, c_opt, c_mic, c_send = st.columns(5, vertical_alignment="center")
         with c_set.popover("Pengaturan", icon=":material/settings:", help="Pengaturan"):
             st.toggle("Simulasi (tanpa Colab)", key="simulate",
                       help="Balasan lokal untuk mencoba tampilan chat & log aktivitas.")
@@ -1210,36 +1436,35 @@ def main():
     error = None
     answer, downloads, model_user_text = "", [], prompt
     with st.chat_message("assistant", avatar=":material/auto_awesome:"):
-        status = st.status("Menyiapkan simulasi..." if ss.simulate
-                           else "Menghubungkan ke AO di Google Colab...", expanded=True)
-        with status:
-            live = st.empty()
-            trace = Trace(status, live)
-            try:
-                if ss.simulate:
-                    answer, model_user_text, downloads = run_simulation(trace, prompt, uploads, ctx)
-                else:
-                    answer, model_user_text, downloads = run_agent(trace, history, prompt, uploads, ctx)
-            except AOError as exc:
-                error = str(exc)
-            except Exception as exc:  # jangan sampai aplikasi crash
-                error = f"Terjadi kesalahan tak terduga: {exc}"
-        live.empty()
+        trace = Trace(st.empty(), height=300)
+        try:
+            if ss.simulate:
+                answer, model_user_text, downloads = run_simulation(trace, prompt, uploads, ctx)
+            else:
+                answer, model_user_text, downloads = run_agent(trace, history, prompt, uploads, ctx)
+        except AOError as exc:
+            error = str(exc)
+        except Exception as exc:  # jangan sampai aplikasi crash
+            error = f"Terjadi kesalahan tak terduga: {exc}"
         duration = fmt_duration(time.time() - start)
         idx = len(ss.messages)
         if error:
             label = f"Gagal setelah {duration} detik"
-            status.update(label=label, state="error", expanded=True)
+            trace.holder.empty()
+            _steps_block({"steps": trace.steps, "duration_label": label}, expanded=True)
             st.error(error)
             user_msg["skip"] = True
             ss.messages.append({"role": "assistant", "content": f"⚠️ {error}", "model": "",
                                 "error": True, "steps": trace.steps, "duration_label": label})
         else:
             label = f"Selesai dalam {duration} detik"
-            status.update(label=label, state="complete", expanded=False)
+            trace.holder.empty()
+            _steps_block({"steps": trace.steps, "duration_label": label})
             st.markdown(answer)
             for j, (name, data) in enumerate(downloads):
                 st.download_button(f"⬇️ Unduh {name}", data, file_name=name, key=f"dl_{idx}_{j}")
+            st.markdown(f'<div class="ao-done">{_SVG_CHECK}<span>{_md(label)}</span></div>',
+                        unsafe_allow_html=True)
             user_msg["model"] = model_user_text
             ss.messages.append({"role": "assistant", "content": answer, "model": answer,
                                 "steps": trace.steps, "duration_label": label,
