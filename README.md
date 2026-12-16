@@ -8,7 +8,7 @@ Fitur: chat, tulis kode, analisis gambar/PDF/file teks, dan tool calling mandiri
 
 | File | Fungsi |
 |---|---|
-| `app.py` | UI chat Streamlit, animasi thinking, parsing `<tool_call>` |
+| `app.py` | UI chat Streamlit, animasi thinking, parsing `<tool_call>`, mode simulasi S/C/A/AF |
 | `tools.py` | `web_search` (ddgs), `read_url` (requests + BeautifulSoup), `edit_file` |
 | `colab_server.py` | Server Gradio untuk Colab (`api_name="/chat"`) |
 | `requirements.txt` | Dependensi aplikasi Streamlit |
@@ -46,9 +46,28 @@ Buka **⚙️ Kontrol** di pojok kanan atas, tempel URL `.gradio.live`, lalu mul
    ```
    Perbarui secret ini setiap kali URL Colab berubah, atau tempel URL langsung di ⚙️ Kontrol.
 
+## Mode Simulasi (tanpa Colab)
+
+Biar bisa mencoba tampilan chat, animasi *thinking*, dan log aktivitas tanpa menyalakan Colab, aplikasi punya **mode Simulasi** yang aktif secara default (bisa dimatikan lewat toggle **Simulasi (tanpa Colab)** di popover **Pengaturan**).
+
+Balasan dibuat lokal dan diberi penanda _"Simulasi lokal"_. Perintah dikenali dari awal pesan (huruf besar/kecil bebas):
+
+| Kode | Fungsi | Log aktivitas yang muncul | Contoh |
+|---|---|---|---|
+| **S** | Sapaan | `Thinking...` → menyusun sapaan | `S halo AO` |
+| **C** | Buatkan kode | `Thinking...` → `Writing...` (diff + file siap unduh) | `C buatkan fungsi palindrom` |
+| **A** | Analisa gambar | `Reading...` (dimensi, format, warna dominan, kecerahan dari gambar terlampir) | `A baca gambar ini` + lampirkan gambar |
+| **AF** | Analisa file | `Reading...` (jumlah baris/kata + cuplikan awal file terlampir) | `AF ringkas file ini` + lampirkan file |
+
+- Kalau perintah tidak dikenali, AO membalas dengan panduan singkat perintah simulasi. Pesan berisi lampiran gambar/file juga otomatis diarahkan ke `A`/`AF`.
+- Kecepatan animasi simulasi bisa diatur lewat variabel lingkungan `AO_SIM_SPEED` (mis. `AO_SIM_SPEED=0.3` untuk uji otomatis, `0` tanpa jeda).
+- Matikan toggle simulasi untuk kembali memakai model di Colab (tetap butuh URL `.gradio.live`).
+
 ## Catatan pemakaian
 
-- Gambar dan file yang diunggah di ⚙️ Kontrol dikirim **bersama pesan berikutnya**. Gambar hanya dilihat model pada pesan itu; untuk bertanya lagi tentang gambar yang sama, unggah ulang.
+- Tombol **Gambar** / **File** ada langsung di kolom input (bukan popup). File yang dipilih tampil sebagai chip di kolom chat bersama pesan dan terkirim **bersama pesan berikutnya**; setelah terkirim, chip pindah ke gelembung pesan pengguna (di kanan). Gambar hanya dilihat model pada pesan itu; untuk bertanya lagi tentang gambar yang sama, unggah ulang.
+- Gelembung chat: AO di **kiri**, pengguna di **kanan**. Animasi *thinking* memakai tiga titik gradien yang memantul.
 - `edit_file` bekerja pada file teks/kode yang sudah diunggah (maks. 8000 karakter). Hasil edit tersimpan di memori sesi dan bisa diunduh lewat tombol di bawah jawaban.
 - `read_url` hanya menerima `http`/`https` dan menolak alamat jaringan privat/localhost.
 - Kontrak API: `messages_json`, `image_file`, `temperature` (0,4), `max_new_tokens` (512) ke `/chat`. Nama parameter di `app.py` dan `colab_server.py` harus tetap sama.
+- Memerlukan **Streamlit ≥ 1.48** (memakai `st.container(horizontal=...)`).
