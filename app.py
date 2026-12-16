@@ -9,6 +9,7 @@ import html
 import io
 import json
 import os
+import random
 import re
 import tempfile
 import time
@@ -382,6 +383,7 @@ def init_state():
     ss.setdefault("files", {})
     ss.setdefault("sent_ids", set())
     ss.setdefault("uploader_key", 0)
+    ss.setdefault("simulate", True)
     ss.setdefault("client", None)
     ss.setdefault("client_url", "")
     if "colab_url" not in ss:
@@ -393,6 +395,7 @@ def init_state():
 # --------------------------------------------------------------------------- #
 def normalize_url(raw: str) -> str:
     url = (raw or "").strip().rstrip("/")
+
     if not url:
         raise AOError("URL Colab belum diisi. Buka Pengaturan lalu tempel URL .gradio.live "
                       "(atau isi `COLAB_API_URL` di Streamlit secrets).")
@@ -633,6 +636,375 @@ def run_agent(trace: Trace, history: list, prompt: str, uploads: list, ctx: dict
 
 
 # --------------------------------------------------------------------------- #
+# Mode simulasi (tanpa Colab)
+# --------------------------------------------------------------------------- #
+SIM_NOTE = "_Simulasi lokal · balasan dibuat tanpa model Colab._"
+SIM_RE = re.compile(r"^\s*(AF|A|C|S)(?=$|[\s:.,!?/\-])", re.IGNORECASE)
+SIM_GREETINGS = [
+    "Halo juga! 👋 Aku **AO**, siap nemenin kamu ngobrol. Mau lanjut ke kode, gambar, atau file?",
+    "Hai! 👋 Senang ketemu lagi. Aku **AO** dari AOGI — ada yang bisa aku bantu hari ini?",
+    "Halo! ✨ AO di sini. Mau ngobrol santai dulu atau langsung kerja? Tinggal bilang saja.",
+]
+SIM_HELP = (
+    "Mode **Simulasi** aktif — belum terhubung ke Colab.\n\n"
+    "Awali pesan dengan salah satu perintah:\n\n"
+    "| Kode | Fungsi | Contoh |\n|---|---|---|\n"
+    "| **S** | Sapaan ramah | `S halo AO` |\n"
+    "| **C** | Buatkan kode | `C buatkan fungsi palindrom` |\n"
+    "| **A** | Analisa gambar | `A baca gambar ini` + lampirkan gambar |\n"
+    "| **AF** | Analisa file | `AF ringkas file ini` + lampirkan file |"
+)
+SIM_CODE = [
+    {
+        "keys": ("palindrom", "palindrome"),
+        "title": "Fungsi pengecek palindrom",
+        "file": "palindrom.py",
+        "code": '''def is_palindrome(text: str) -> bool:
+    """Cek apakah `text` palindrom (abaikan huruf besar/kecil & tanda baca)."""
+    cleaned = "".join(ch.lower() for ch in text if ch.isalnum())
+    return cleaned == cleaned[::-1]
+
+
+if __name__ == "__main__":
+    for sample in ["Kasur rusak", "Halo dunia", "Radar", "12321"]:
+        print(f"{sample!r:>14} -> {is_palindrome(sample)}")''',
+        "notes": ["Teks dibersihkan dulu dari spasi dan tanda baca.",
+                  "String dibalik dengan slicing `[::-1]` lalu dibandingkan.",
+                  "Kompleksitas waktu O(n), memori O(n)."],
+    },
+    {
+        "keys": ("fibonacci", "deret"),
+        "title": "Deret Fibonacci",
+        "file": "fibonacci.py",
+        "code": '''def fibonacci(n: int) -> list[int]:
+    """Kembalikan n angka Fibonacci pertama."""
+    if n <= 0:
+        return []
+    deret = [0]
+    if n == 1:
+        return deret
+    deret.append(1)
+    while len(deret) < n:
+        deret.append(deret[-1] + deret[-2])
+    return deret
+
+
+if __name__ == "__main__":
+    print(fibonacci(10))  # [0, 1, 1, 2, 3, 5, 8, 13, 21, 34]''',
+        "notes": ["Iteratif, jadi aman untuk `n` besar tanpa rekursi berlebih.",
+                  "Menangani `n <= 0` dengan list kosong.",
+                  "Contoh output ditulis di blok `__main__`."],
+    },
+    {
+        "keys": ("faktorial", "factorial"),
+        "title": "Fungsi faktorial",
+        "file": "faktorial.py",
+        "code": '''def faktorial(n: int) -> int:
+    """Hitung n! secara iteratif. Melempar ValueError untuk n negatif."""
+    if n < 0:
+        raise ValueError("n harus bilangan bulat >= 0")
+    hasil = 1
+    for i in range(2, n + 1):
+        hasil *= i
+    return hasil
+
+
+if __name__ == "__main__":
+    print(faktorial(5))   # 120
+    print(faktorial(10))  # 3628800''',
+        "notes": ["Memakai loop sederhana, mudah dibaca.",
+                  "Validasi input negatif dengan `ValueError`.",
+                  "Untuk angka sangat besar, pertimbangkan `math.factorial`."],
+    },
+    {
+        "keys": ("urut", "sort", "sorting", "bubble"),
+        "title": "Fungsi pengurutan (bubble sort)",
+        "file": "urutkan.py",
+        "code": '''def urutkan(data: list[int]) -> list[int]:
+    """Urutkan list naik dengan bubble sort (contoh edukasi)."""
+    hasil = list(data)
+    n = len(hasil)
+    for i in range(n):
+        swapped = False
+        for j in range(n - i - 1):
+            if hasil[j] > hasil[j + 1]:
+                hasil[j], hasil[j + 1] = hasil[j + 1], hasil[j]
+                swapped = True
+        if not swapped:
+            break
+    return hasil
+
+
+if __name__ == "__main__":
+    print(urutkan([5, 2, 9, 1, 5, 6]))  # [1, 2, 5, 5, 6, 9]''',
+        "notes": ["Berhenti lebih awal bila tidak ada pertukaran (`swapped`).",
+                  "Tidak mengubah list asli karena menyalin dulu ke `hasil`.",
+                  "Untuk data besar, `sorted()` bawaan Python lebih cepat."],
+    },
+    {
+        "keys": ("kalkulator", "calculator", "hitung"),
+        "title": "Kalkulator sederhana",
+        "file": "kalkulator.py",
+        "code": '''def hitung(a: float, operator: str, b: float) -> float:
+    """Operasi aritmetika dasar: +, -, *, /."""
+    operasi = {
+        "+": lambda x, y: x + y,
+        "-": lambda x, y: x - y,
+        "*": lambda x, y: x * y,
+        "/": lambda x, y: x / y,
+    }
+    if operator not in operasi:
+        raise ValueError(f"Operator tidak dikenal: {operator!r}")
+    if operator == "/" and b == 0:
+        raise ZeroDivisionError("Tidak bisa membagi dengan nol")
+    return operasi[operator](a, b)
+
+
+if __name__ == "__main__":
+    print(hitung(8, "*", 7))   # 56
+    print(hitung(9, "/", 2))   # 4.5''',
+        "notes": ["Dispatch operator lewat dictionary agar mudah ditambah.",
+                  "Menolak operator tak dikenal dan pembagian nol secara eksplisit.",
+                  "Tipe `float` mengembalikan hasil matematis yang akurat."],
+    },
+    {
+        "keys": (),
+        "title": "Fungsi hitung kata",
+        "file": "hitung_kata.py",
+        "code": '''def hitung_kata(teks: str) -> dict[str, int]:
+    """Hitung jumlah kata, karakter, dan karakter tanpa spasi dari sebuah teks."""
+    kata = teks.split()
+    return {
+        "kata": len(kata),
+        "karakter": len(teks),
+        "karakter_tanpa_spasi": len("".join(kata)),
+    }
+
+
+if __name__ == "__main__":
+    contoh = "AO siap membantu kamu belajar Python"
+    print(hitung_kata(contoh))''',
+        "notes": ["`split()` tanpa argumen otomatis memecah berdasarkan spasi/baris.",
+                  "Mengembalikan dictionary yang mudah diolah lebih lanjut.",
+                  "Contoh pemakaian ada di blok `__main__`."],
+    },
+]
+
+
+def _sim_sleep(seconds: float):
+    try:
+        speed = float(os.environ.get("AO_SIM_SPEED", "1") or 1)
+    except ValueError:
+        speed = 1.0
+    time.sleep(max(0.0, seconds * speed))
+
+
+def _sim_step(trace: "Trace", label: str, detail: str | None = None, delay: float = 0.8):
+    """Satu langkah log aktivitas: update fase animasi, opsional detail, lalu jeda."""
+    trace.phase(label)
+    if detail:
+        trace.detail("text", detail)
+    _sim_sleep(delay)
+
+
+def sim_command(prompt: str, uploads: list) -> tuple[str, str]:
+    """Kenali perintah simulasi: S / C / A / AF (dengan fallback cerdas)."""
+    text = (prompt or "").strip()
+    m = SIM_RE.match(text)
+    if m:
+        return m.group(1).upper(), text[m.end():].strip(" :.,!?-\n\t")
+    exts = [tools.file_ext(n) for n, _ in (uploads or [])]
+    low = text.lower()
+    if any(e in tools.IMAGE_EXTS for e in exts):
+        return "A", text
+    if exts:
+        return "AF", text
+    if re.search(r"\b(halo+|hai+|hi|hello|pagi|siang|sore|malam|assalamualaikum|apa\s+kabar)\b", low):
+        return "S", text
+    if re.search(r"\b(kode|code|coding|fungsi|function|script|skrip|python|program|"
+                 r"algoritma|palindrom|fibonacci|faktorial|sorting|urut|kalkulator|buatkan)\b", low):
+        return "C", text
+    return "", text
+
+
+def _sim_greeting(rest: str, trace: "Trace") -> str:
+    _sim_step(trace, "Thinking...", None, 0.9)
+    _sim_step(trace, "Menyusun sapaan ramah...", None, 0.8)
+    answer = random.choice(SIM_GREETINGS)
+    if rest:
+        answer += f"\n\nKamu bilang: _“{rest[:160]}_” — aku catat ya. 😊"
+    return f"{answer}\n\n{SIM_NOTE}"
+
+
+def _sim_pick_code(topic: str) -> dict:
+    low = (topic or "").lower()
+    for item in SIM_CODE:
+        if item["keys"] and any(k in low for k in item["keys"]):
+            return item
+    return SIM_CODE[0] if not low else SIM_CODE[-1]
+
+
+def _sim_code(topic: str, trace: "Trace") -> str:
+    item = _sim_pick_code(topic)
+    code = item["code"]
+    n_lines = code.count("\n") + 1
+    _sim_step(trace, "Thinking...", f"Memahami permintaan: {(topic or 'contoh kode')[:120]}", 1.0)
+    _sim_step(trace, "Menyusun struktur kode...", item["title"], 0.7)
+    trace.phase("Writing...")
+    lines = code.splitlines()
+    diff = "\n".join(["--- /dev/null", f"+++ b/{item['file']}",
+                      f"@@ -0,0 +1,{len(lines)} @@"] + [f"+{ln}" for ln in lines])
+    trace.detail("diff", diff)
+    _sim_sleep(1.1)
+    _sim_step(trace, f"Menulis {n_lines} baris kode ({item['file']})...", None, 0.9)
+    _sim_step(trace, "Merapikan format & mengecek sintaks...", None, 0.8)
+    bullets = "\n".join(f"- {n}" for n in item["notes"])
+    answer = (f"Berikut **{item['title'].lower()}** yang siap dipakai:\n\n"
+              f"```python\n{code}\n```\n\n**Penjelasan singkat:**\n{bullets}\n\n{SIM_NOTE}")
+    return answer, (item["file"], code.encode("utf-8"))
+
+
+def _sim_image_stats(data: bytes) -> dict:
+    img = Image.open(io.BytesIO(data))
+    fmt = (img.format or "?").upper()
+    w, h = img.size
+    mode = img.mode
+    rgb = img.convert("RGB")
+    raw = rgb.resize((48, 48)).tobytes()
+    n = max(1, len(raw) // 3)
+    avg = tuple(sum(raw[i::3]) // n for i in range(3))
+    bright = round((0.299 * avg[0] + 0.587 * avg[1] + 0.114 * avg[2]) / 255 * 100)
+    q = rgb.resize((64, 64)).quantize(colors=4)
+    palette = q.getpalette() or []
+    colors = []
+    for i in range(0, min(len(palette), 12), 3):
+        r, g, b = palette[i:i + 3]
+        colors.append(f"#{r:02x}{g:02x}{b:02x}")
+    orient = "lanskap" if w > h * 1.05 else ("potret" if h > w * 1.05 else "persegi")
+    ratio = (w / h) if h else 0.0
+    return {"format": fmt, "width": w, "height": h, "mode": mode, "bright": bright,
+            "colors": colors, "orient": orient, "ratio": ratio}
+
+
+def _sim_image(prompt: str, uploads: list, trace: "Trace") -> str:
+    images = [(n, d) for n, d in uploads if tools.file_ext(n) in tools.IMAGE_EXTS]
+    _sim_step(trace, "Reading...", None, 0.8)
+    if not images:
+        _sim_step(trace, "Mencari gambar terlampir...", None, 0.9)
+        trace.detail("error", "Tidak ada gambar terlampir pada pesan ini.")
+        return ("Aku belum menemukan gambar di pesan ini. 🤔 Lampirkan lewat tombol **Gambar** "
+                "di kolom input, lalu kirim lagi dengan awalan **A**.\n\n" + SIM_NOTE)
+    name, data = images[-1]
+    _sim_step(trace, f"Reading gambar {name}...", None, 1.0)
+    try:
+        info = _sim_image_stats(data)
+    except Exception as exc:
+        trace.detail("error", f"Gambar tidak bisa dibuka: {exc}")
+        return f"Gambar `{name}` tidak bisa dibaca ({exc}). Coba unggah ulang format JPG/PNG.\n\n{SIM_NOTE}"
+    dims = f"{info['width']}×{info['height']} px"
+    trace.detail("page", {"title": name, "summary": f"{dims} · {info['format']} · {info['mode']}"})
+    _sim_step(trace, "Mengenali komposisi visual...", None, 0.9)
+    ratio = f"{info['ratio']:.2f}".replace(".", ",")
+    trace.detail("text", f"orientasi {info['orient']} (rasio {ratio}) · kecerahan ~{info['bright']}%")
+    _sim_step(trace, "Menyusun analisis...", None, 0.8)
+
+    bright = info["bright"]
+    mood = "terang dan bersih" if bright >= 70 else ("seimbang" if bright >= 40 else "gelap dan dramatis")
+    colors = ", ".join(f"`{c}`" for c in info["colors"][:3]) or "tidak terdeteksi"
+    extra = (f"\n_Hanya gambar terakhir yang dianalisis dari {len(images)} gambar._"
+             if len(images) > 1 else "")
+    return (
+        f"Sudah kubaca gambarnya, **{name}** 🖼️\n\n"
+        f"- **Dimensi:** {dims} — orientasi **{info['orient']}** (rasio {ratio})\n"
+        f"- **Format:** {info['format']} · mode {info['mode']}\n"
+        f"- **Warna dominan:** {colors}\n"
+        f"- **Kecerahan rata-rata:** ~{bright}%\n\n"
+        f"Secara keseluruhan gambar ini terlihat **{mood}** dengan palet warna di atas. "
+        f"Kalau ada bagian tertentu yang mau dianalisis lebih detail, sebutkan saja area atau objeknya."
+        f"{extra}\n\n{SIM_NOTE}"
+    )
+
+
+_SIM_LANG = {
+    "md": "markdown", "py": "python", "js": "javascript", "ts": "typescript", "json": "json",
+    "html": "html", "css": "css", "yaml": "yaml", "yml": "yaml", "toml": "toml", "csv": "csv",
+    "sql": "sql", "sh": "bash", "java": "java", "c": "c", "cpp": "cpp", "go": "go",
+    "rs": "rust", "php": "php", "xml": "xml", "ini": "ini", "txt": "text",
+}
+
+
+def _sim_file(prompt: str, uploads: list, trace: "Trace") -> str:
+    docs = [(n, d) for n, d in uploads]
+    non_img = [(n, d) for n, d in docs if tools.file_ext(n) not in tools.IMAGE_EXTS]
+    _sim_step(trace, "Reading...", None, 0.8)
+    targets = non_img or docs
+    if not targets:
+        _sim_step(trace, "Mencari file terlampir...", None, 0.9)
+        trace.detail("error", "Tidak ada file terlampir pada pesan ini.")
+        return ("Aku belum menemukan file di pesan ini. 🤔 Lampirkan lewat tombol **File** "
+                "di kolom input, lalu kirim lagi dengan awalan **AF**.\n\n" + SIM_NOTE)
+    name, data = targets[-1]
+    _sim_step(trace, f"Reading file {name}...", None, 0.9)
+    text, note = tools.extract_file_text(name, data)
+    if text is None:
+        trace.detail("error", note or "File tidak bisa dibaca.")
+        return f"File **{name}** tidak bisa dibaca sebagai teks: {note}\n\n{SIM_NOTE}"
+    st.session_state.files[name] = {"data": data, "text": text,
+                                    "editable": tools.file_ext(name) != "pdf"}
+    lines = text.splitlines()
+    words = len(text.split())
+    ext = tools.file_ext(name)
+    _sim_step(trace, "Mengekstrak teks...", None, 0.9)
+    trace.detail("text", f"{len(text)} karakter · {len(lines)} baris · {words} kata")
+    _sim_step(trace, "Meringkas isi file...", None, 0.9)
+    trace.detail("page", {"title": name,
+                          "summary": f"{len(lines)} baris · {words} kata · {fmt_size(len(data))}"})
+
+    preview_lines = lines[:12]
+    preview = "\n".join(preview_lines)
+    if len(lines) > len(preview_lines):
+        preview += f"\n… ({len(lines) - len(preview_lines)} baris lagi)"
+    fence = "````" if "```" in preview else "```"
+    lang = _SIM_LANG.get(ext, "")
+    headings = [ln.strip("# ").strip() for ln in lines if ln.strip().startswith("#")][:3]
+    defs = re.findall(r"^(?:def|class)\s+(\w+)", text, re.M)[:4]
+    if headings:
+        ringkas = "Dokumen ini dibuka dengan heading: " + ", ".join(f"**{h}**" for h in headings) + "."
+    elif defs:
+        ringkas = "Di dalamnya ada definisi: " + ", ".join(f"`{d}`" for d in defs) + "."
+    else:
+        first = next((ln.strip() for ln in lines if ln.strip()), "")
+        ringkas = f"Isi file diawali dengan: “{first[:140]}”."
+    return (
+        f"Sudah kubaca file **{name}** 📄\n\n"
+        f"- **Ukuran:** {fmt_size(len(data))} · {len(lines)} baris · {words} kata\n"
+        f"- **Tipe:** {ext or 'tanpa ekstensi'} · {len(text)} karakter teks\n\n"
+        f"**Cuplikan awal:**\n{fence}{lang}\n{preview}\n{fence}\n\n"
+        f"{ringkas}\n\n{SIM_NOTE}"
+    )
+
+
+def run_simulation(trace: "Trace", prompt: str, uploads: list, ctx: dict):
+    """Jalankan balasan simulasi lokal berdasarkan perintah S / C / A / AF."""
+    cmd, rest = sim_command(prompt, uploads)
+    downloads = []
+    if cmd == "S":
+        answer = _sim_greeting(rest, trace)
+    elif cmd == "C":
+        answer, dl = _sim_code(rest, trace)
+        downloads = [dl]
+    elif cmd == "A":
+        answer = _sim_image(prompt, uploads, trace)
+    elif cmd == "AF":
+        answer = _sim_file(prompt, uploads, trace)
+    else:
+        _sim_step(trace, "Thinking...", None, 0.8)
+        _sim_step(trace, "Menyiapkan panduan simulasi...", None, 0.7)
+        answer = f"{SIM_HELP}\n\n{SIM_NOTE}"
+    return answer, prompt, downloads
+
+
+# --------------------------------------------------------------------------- #
 # Tampilan
 # --------------------------------------------------------------------------- #
 def render_message(m: dict, idx: int):
@@ -730,6 +1102,8 @@ def render_composer():
         uploaded = list(imgs or []) + list(docs or [])
         c_set, _sp, c_opt, c_mic, c_send = st.columns(5, vertical_alignment="center")
         with c_set.popover("Pengaturan", icon=":material/settings:", help="Pengaturan"):
+            st.toggle("Simulasi (tanpa Colab)", key="simulate",
+                      help="Balasan lokal untuk mencoba tampilan chat & log aktivitas.")
             st.text_input("URL Colab (.gradio.live)", key="colab_url", placeholder="https://xxxx.gradio.live")
             if st.button("🔌 Tes koneksi", key="test_conn"):
                 try:
@@ -754,7 +1128,13 @@ def render_composer():
 
 def render_welcome():
     ss = st.session_state
-    hint = "" if ss.colab_url else '<div class="ao-hint">Atur URL Colab di Pengaturan sebelum mulai.</div>'
+    if ss.simulate:
+        hint = ('<div class="ao-hint"><b>Mode Simulasi</b> aktif — coba kirim <b>S</b> (sapaan), '
+                '<b>C</b> (kode), <b>A</b> (gambar), atau <b>AF</b> (file).</div>')
+    elif ss.colab_url:
+        hint = ""
+    else:
+        hint = '<div class="ao-hint">Atur URL Colab di Pengaturan sebelum mulai.</div>'
     st.markdown(
         '<div class="ao-hero"><div class="ao-orb"><div class="ao-orb-in"><i></i><i></i><i></i></div></div>'
         '<h1>Siap Membuat Sesuatu yang Baru?</h1>' + hint + '</div>', unsafe_allow_html=True)
@@ -830,12 +1210,16 @@ def main():
     error = None
     answer, downloads, model_user_text = "", [], prompt
     with st.chat_message("assistant", avatar=":material/auto_awesome:"):
-        status = st.status("Menghubungkan ke AO di Google Colab...", expanded=True)
+        status = st.status("Menyiapkan simulasi..." if ss.simulate
+                           else "Menghubungkan ke AO di Google Colab...", expanded=True)
         with status:
             live = st.empty()
             trace = Trace(status, live)
             try:
-                answer, model_user_text, downloads = run_agent(trace, history, prompt, uploads, ctx)
+                if ss.simulate:
+                    answer, model_user_text, downloads = run_simulation(trace, prompt, uploads, ctx)
+                else:
+                    answer, model_user_text, downloads = run_agent(trace, history, prompt, uploads, ctx)
             except AOError as exc:
                 error = str(exc)
             except Exception as exc:  # jangan sampai aplikasi crash

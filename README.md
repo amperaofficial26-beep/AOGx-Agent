@@ -8,7 +8,7 @@ Fitur: chat, tulis kode, analisis gambar/PDF/file teks, dan tool calling mandiri
 
 | File | Fungsi |
 |---|---|
-| `app.py` | UI chat Streamlit, animasi thinking, parsing `<tool_call>` |
+| `app.py` | UI chat Streamlit, animasi thinking, parsing `<tool_call>`, mode simulasi S/C/A/AF |
 | `tools.py` | `web_search` (ddgs), `read_url` (requests + BeautifulSoup), `edit_file` |
 | `colab_server.py` | Server Gradio untuk Colab (`api_name="/chat"`) |
 | `requirements.txt` | Dependensi aplikasi Streamlit |
@@ -45,6 +45,23 @@ Buka **⚙️ Kontrol** di pojok kanan atas, tempel URL `.gradio.live`, lalu mul
    COLAB_API_URL = "https://xxxx.gradio.live"
    ```
    Perbarui secret ini setiap kali URL Colab berubah, atau tempel URL langsung di ⚙️ Kontrol.
+
+## Mode Simulasi (tanpa Colab)
+
+Biar bisa mencoba tampilan chat, animasi *thinking*, dan log aktivitas tanpa menyalakan Colab, aplikasi punya **mode Simulasi** yang aktif secara default (bisa dimatikan lewat toggle **Simulasi (tanpa Colab)** di popover **Pengaturan**).
+
+Balasan dibuat lokal dan diberi penanda _"Simulasi lokal"_. Perintah dikenali dari awal pesan (huruf besar/kecil bebas):
+
+| Kode | Fungsi | Log aktivitas yang muncul | Contoh |
+|---|---|---|---|
+| **S** | Sapaan | `Thinking...` → menyusun sapaan | `S halo AO` |
+| **C** | Buatkan kode | `Thinking...` → `Writing...` (diff + file siap unduh) | `C buatkan fungsi palindrom` |
+| **A** | Analisa gambar | `Reading...` (dimensi, format, warna dominan, kecerahan dari gambar terlampir) | `A baca gambar ini` + lampirkan gambar |
+| **AF** | Analisa file | `Reading...` (jumlah baris/kata + cuplikan awal file terlampir) | `AF ringkas file ini` + lampirkan file |
+
+- Kalau perintah tidak dikenali, AO membalas dengan panduan singkat perintah simulasi. Pesan berisi lampiran gambar/file juga otomatis diarahkan ke `A`/`AF`.
+- Kecepatan animasi simulasi bisa diatur lewat variabel lingkungan `AO_SIM_SPEED` (mis. `AO_SIM_SPEED=0.3` untuk uji otomatis, `0` tanpa jeda).
+- Matikan toggle simulasi untuk kembali memakai model di Colab (tetap butuh URL `.gradio.live`).
 
 ## Catatan pemakaian
 
