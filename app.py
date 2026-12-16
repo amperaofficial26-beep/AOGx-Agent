@@ -137,7 +137,7 @@ EXTRA_CSS = """
 /* popup umum */
 [data-testid="stPopoverBody"]{background:#150e1d!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:18px!important;box-shadow:0 18px 50px rgba(0,0,0,.55)!important;padding:.5rem!important}
 [data-testid="stPopoverBody"]:has([class*="st-key-up_"]){width:min(290px,92vw)!important;min-width:0!important}
-[data-testid="stPopoverBody"]:has(.st-key-modebox){width:min(400px,94vw)!important;min-width:0!important;padding:.9rem!important}
+[data-testid="stPopoverBody"]:has(.st-key-modebox){width:min(300px,94vw)!important;min-width:0!important;padding:.9rem 1rem!important}
 /* popup lampiran */
 [class*="st-key-up_"]{--lbl:"";--ic:none}
 .st-key-up_img_0,[class*="st-key-up_img"]{--lbl:"Tambahkan gambar";--ic:url("__ICON_IMG__")}
@@ -152,31 +152,20 @@ EXTRA_CSS = """
 [class*="st-key-up_"] [data-testid="stFileUploaderFile"]{background:rgba(255,255,255,.05);border-radius:10px;margin:.1rem .4rem;padding:.15rem .4rem}
 [class*="st-key-up_"] [data-testid="stFileUploaderFileName"]{font-size:.78rem}
 .ao-attach-note{color:#8b8497;font-size:.7rem;padding:.35rem .8rem .2rem;border-top:1px solid rgba(255,255,255,.09);margin-top:.3rem}
-/* popup mode otak */
+/* popup mode otak: geser otak untuk pindah level */
 @property --p{syntax:'<percentage>';inherits:true;initial-value:16.667%}
 @property --mc{syntax:'<color>';inherits:true;initial-value:#4fd1ff}
-.ao-mode-head{border-radius:14px;padding:.75rem .9rem;margin-bottom:.9rem;border:1px solid rgba(255,255,255,.1);background:linear-gradient(135deg,rgba(var(--rgb),.22),rgba(var(--rgb),.04))}
-.ao-mode-head.m-low{--rgb:79,209,255}.ao-mode-head.m-medium{--rgb:166,107,255}.ao-mode-head.m-max{--rgb:255,79,168}
-.ao-mode-t{font-size:.95rem;font-weight:600;color:#fff}
-.ao-mode-d{font-size:.76rem;color:#b9b1c6;margin:.2rem 0 .55rem;line-height:1.45}
-.ao-mode-s{display:flex;gap:.4rem;flex-wrap:wrap}
-.ao-mode-s span{font-family:'JetBrains Mono',monospace;font-size:.66rem;padding:.15rem .5rem;border-radius:999px;background:rgba(0,0,0,.35);border:1px solid rgba(var(--rgb),.45);color:#eae4f2}
-.st-key-modesel [role="radiogroup"]{position:relative;display:flex!important;flex-direction:row!important;gap:0!important;width:100%;padding-top:46px;--p:16.667%;--mc:#4fd1ff;transition:--p .6s cubic-bezier(.65,0,.25,1),--mc .6s ease}
-.st-key-modesel:has(label:nth-child(2) input:checked) [role="radiogroup"]{--p:50%;--mc:#a66bff}
-.st-key-modesel:has(label:nth-child(3) input:checked) [role="radiogroup"]{--p:83.333%;--mc:#ff4fa8}
-.st-key-modesel [role="radiogroup"]::before{content:"";position:absolute;top:17px;left:16.667%;right:16.667%;height:4px;border-radius:4px;background:linear-gradient(90deg,#4fd1ff 0,var(--mc) calc((var(--p) - 16.667%) * 1.5),rgba(255,255,255,.1) calc((var(--p) - 16.667%) * 1.5))}
-.st-key-modesel [role="radiogroup"]::after{content:"";position:absolute;top:1px;left:var(--p);width:36px;height:36px;transform:translateX(-50%);border-radius:50%;pointer-events:none;z-index:3;background:url("__BRAIN__") center/20px no-repeat,radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--mc) 70%,#fff) 0%,var(--mc) 55%,color-mix(in srgb,var(--mc) 55%,#000) 100%);box-shadow:0 0 0 4px rgba(10,6,16,.9),0 0 22px 2px var(--mc)}
-.st-key-modesel label[data-baseweb="radio"]{position:relative;flex:1 1 0!important;display:flex!important;flex-direction:column;align-items:center;gap:.15rem;margin:0!important;padding:0 .1rem!important;cursor:pointer}
-.st-key-modesel label[data-baseweb="radio"]>div:first-child{display:none!important}
-.st-key-modesel label[data-baseweb="radio"]::before{content:"";position:absolute;top:-32px;left:50%;margin-left:-5px;width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.18);transition:background .4s,box-shadow .4s;z-index:1}
-.st-key-modesel:has(label:nth-child(1) input:checked) label:nth-child(-n+1)::before,.st-key-modesel:has(label:nth-child(2) input:checked) label:nth-child(-n+2)::before,.st-key-modesel:has(label:nth-child(3) input:checked) label:nth-child(-n+3)::before{background:var(--mc);box-shadow:0 0 10px var(--mc)}
-.st-key-modesel label p{font-size:.86rem;font-weight:600;color:#8b8497;transition:color .3s;margin:0}
-.st-key-modesel label:has(input:checked) p{color:#fff}
-.st-key-modesel label::after{font-size:.66rem;color:#7d7589;font-family:'JetBrains Mono',monospace;text-align:center;line-height:1.35;white-space:pre}
-.st-key-modesel label:nth-child(1)::after{content:"temp 0.30\\A512 token"}
-.st-key-modesel label:nth-child(2)::after{content:"temp 0.60\\A1024 token"}
-.st-key-modesel label:nth-child(3)::after{content:"temp 1.20\\A2048 token"}
-.st-key-modebox .stButton>button{width:100%;margin-top:.7rem;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:12px;font-size:.8rem;padding:.5rem}
+.ao-mode-d{font-size:.8rem;color:#b9b1c6;line-height:1.5;margin-top:.55rem;text-align:center}
+.ao-mode-d b{color:var(--c);font-weight:600}
+.ao-mode-d.m-low{--c:#4fd1ff}.ao-mode-d.m-medium{--c:#a66bff}.ao-mode-d.m-max{--c:#ff4fa8}
+.st-key-modesel [role="radiogroup"]{position:relative;display:block!important;height:44px;width:100%;padding:0!important;margin:0;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;--p:16.667%;--mc:#4fd1ff;--d1:var(--mc);--d2:rgba(255,255,255,.2);--d3:rgba(255,255,255,.2);transition:--p .6s cubic-bezier(.65,0,.25,1),--mc .6s ease}
+.st-key-modesel:has(label:nth-child(2) input:checked) [role="radiogroup"]{--p:50%;--mc:#a66bff;--d2:var(--mc)}
+.st-key-modesel:has(label:nth-child(3) input:checked) [role="radiogroup"]{--p:83.333%;--mc:#ff4fa8;--d2:var(--mc);--d3:var(--mc)}
+.st-key-modesel [role="radiogroup"].ao-drag{transition:none!important;cursor:grabbing}
+.st-key-modesel [role="radiogroup"]::before{content:"";position:absolute;top:16px;left:calc(16.667% - 6px);right:calc(16.667% - 6px);height:12px;padding:0 6px;box-sizing:border-box;background:radial-gradient(circle,var(--d1) 0 4.5px,transparent 5px) 0 50%/12px 12px no-repeat,radial-gradient(circle,var(--d2) 0 4.5px,transparent 5px) 50% 50%/12px 12px no-repeat,radial-gradient(circle,var(--d3) 0 4.5px,transparent 5px) 100% 50%/12px 12px no-repeat,linear-gradient(90deg,#4fd1ff 0,var(--mc) calc((var(--p) - 16.667%) * 1.5),rgba(255,255,255,.1) calc((var(--p) - 16.667%) * 1.5)) 0 50%/100% 4px no-repeat;background-origin:border-box,border-box,border-box,content-box;background-clip:border-box}
+.st-key-modesel [role="radiogroup"]::after{content:"";position:absolute;top:4px;left:var(--p);width:36px;height:36px;transform:translateX(-50%);border-radius:50%;pointer-events:none;z-index:3;background:url("__BRAIN__") center/20px no-repeat,radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--mc) 70%,#fff) 0%,var(--mc) 55%,color-mix(in srgb,var(--mc) 55%,#000) 100%);box-shadow:0 0 0 4px #150e1d,0 0 22px 2px var(--mc)}
+.st-key-modesel label[data-baseweb="radio"]{position:absolute!important;opacity:0!important;pointer-events:none!important;width:1px!important;height:1px!important;overflow:hidden;margin:0!important;padding:0!important;flex:none!important}
+.st-key-modesel label[data-baseweb="radio"]::before,.st-key-modesel label[data-baseweb="radio"]::after{display:none!important;content:none!important}
 /* bola plasma */
 .ao-orb{position:relative;width:128px;height:128px;margin:0 auto 1.5rem;border-radius:50%;background:radial-gradient(circle,#07040d 30%,#000 100%);overflow:hidden;isolation:isolate;box-shadow:0 0 40px 6px rgba(120,110,255,.38),0 0 90px 20px rgba(255,80,190,.2);animation:aoGlow 7s ease-in-out infinite}
 .ao-orb-in{position:absolute;inset:0;animation:aoBreath 7s ease-in-out infinite}
@@ -191,6 +180,20 @@ EXTRA_CSS = """
 @keyframes aoGlow{0%,100%{box-shadow:0 0 40px 6px rgba(120,110,255,.38),0 0 90px 20px rgba(255,80,190,.2)}50%{box-shadow:0 0 18px 2px rgba(120,110,255,.14),0 0 50px 8px rgba(255,80,190,.07)}}
 @media (prefers-reduced-motion:reduce){.ao-orb,.ao-orb-in,.ao-orb-in i,.ao-orb::after{animation:none!important}}
 .ao-hero h1{margin-bottom:3.4rem}
+/* lampiran lebih ringkas */
+[data-testid="stPopoverBody"]:has([class*="st-key-up_"]){width:min(236px,92vw)!important;max-height:none!important;overflow:visible!important;padding:.35rem!important}
+[data-testid="stPopoverBody"]:has([class*="st-key-up_"]) [data-testid="stVerticalBlock"]{gap:.1rem!important}
+[class*="st-key-up_"] [data-testid="stWidgetLabel"]{display:none!important}
+[class*="st-key-up_"] section,[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"]{min-height:0!important;height:auto!important;padding:0!important}
+[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"] button{padding:.5rem .65rem!important;height:auto!important;min-height:0!important;line-height:1.2}
+.ao-attach-note{font-size:.66rem;padding:.3rem .65rem .1rem}
+/* tombol komposer: hanya ikon */
+.st-key-composer [data-testid="stPopover"] button p,.st-key-composer [data-testid="stPopover"] button [data-testid="stMarkdownContainer"]{display:none!important}
+.st-key-composer [data-testid="stPopover"] button>:last-child:not(:first-child),.st-key-composer [data-testid="stPopover"] button>div>:last-child:not(:first-child){display:none!important}
+.st-key-composer [data-testid="stPopover"] button{width:34px;height:34px;min-height:34px;padding:0!important;border-radius:50%!important;justify-content:center;gap:0}
+.st-key-composer [data-testid="stHorizontalBlock"]>div:nth-child(2)::before,.st-key-composer [data-testid="stHorizontalBlock"]>div:nth-child(3)::before{display:none!important}
+.st-key-composer [data-testid="stHorizontalBlock"]>div:nth-child(4){flex:0 0 auto!important}
+.st-key-composer [data-testid="stHorizontalBlock"]>div:nth-child(3){flex:1 1 auto!important}
 """
 
 
@@ -224,7 +227,17 @@ CSS_CHAT_MODE = """
 
 ENTER_JS = """<script>
 const d = window.parent.document;
+const COLORS = ['#4fd1ff', '#a66bff', '#ff4fa8'];
+const RGB = [[79,209,255],[166,107,255],[255,79,168]];
+function colorAt(t){
+  const x = Math.max(0, Math.min(1, t)) * 2, i = Math.min(1, Math.floor(x)), f = x - i;
+  const c = RGB[i].map((v, k) => Math.round(v + (RGB[i+1][k] - v) * f));
+  return 'rgb(' + c.join(',') + ')';
+}
 function bind(){
+  d.querySelectorAll('.st-key-composer [data-testid="stPopover"] button *').forEach(n => {
+    if(!n.children.length && /^(expand_more|expand_less|keyboard_arrow_down|keyboard_arrow_up)$/.test(n.textContent.trim())) n.style.display = 'none';
+  });
   const ta = d.querySelector('.st-key-composer textarea');
   if(!ta || ta.dataset.aoBound) return;
   ta.dataset.aoBound = '1';
@@ -237,6 +250,40 @@ function bind(){
 }
 bind();
 new MutationObserver(bind).observe(d.body, {childList:true, subtree:true});
+
+if(!d.__aoDrag){
+  d.__aoDrag = true;
+  d.addEventListener('pointerdown', e => {
+    const rg = e.target.closest && e.target.closest('.st-key-modesel [role="radiogroup"]');
+    if(!rg || e.button > 0) return;
+    e.preventDefault();
+    const r = rg.getBoundingClientRect();
+    let pct = 16.667;
+    rg.classList.add('ao-drag');
+    try{ rg.setPointerCapture(e.pointerId); }catch(_){}
+    const upd = ev => {
+      pct = Math.max(16.667, Math.min(83.333, (ev.clientX - r.left) / r.width * 100));
+      rg.style.setProperty('--p', pct + '%');
+      rg.style.setProperty('--mc', colorAt((pct - 16.667) / 66.667));
+    };
+    const done = () => {
+      rg.removeEventListener('pointermove', upd);
+      rg.removeEventListener('pointerup', done);
+      rg.removeEventListener('pointercancel', done);
+      rg.classList.remove('ao-drag');
+      const idx = Math.max(0, Math.min(2, Math.round((pct - 16.667) / 33.333)));
+      rg.style.setProperty('--p', (16.667 + idx * 33.333) + '%');
+      rg.style.setProperty('--mc', COLORS[idx]);
+      const lab = rg.querySelectorAll('label')[idx];
+      if(lab) lab.click();
+      setTimeout(() => { rg.style.removeProperty('--p'); rg.style.removeProperty('--mc'); }, 900);
+    };
+    rg.addEventListener('pointermove', upd);
+    rg.addEventListener('pointerup', done);
+    rg.addEventListener('pointercancel', done);
+    upd(e);
+  }, true);
+}
 </script>"""
 
 
@@ -580,8 +627,8 @@ def render_composer():
     with st.container(key="composer"):
         st.text_area("Pesan", key="draft", placeholder="Tanya apa saja...", height=68,
                      label_visibility="collapsed")
-        c_att, c_set, c_opt, _sp, c_mic, c_send = st.columns(6, vertical_alignment="center")
-        with c_att.popover("Lampirkan", icon=":material/attach_file:"):
+        c_att, c_set, _sp, c_opt, c_mic, c_send = st.columns(6, vertical_alignment="center")
+        with c_att.popover("Lampirkan", icon=":material/attach_file:", help="Lampirkan"):
             imgs = st.file_uploader("Tambahkan gambar", type=sorted(tools.IMAGE_EXTS), accept_multiple_files=True,
                                     key=f"up_img_{ss.uploader_key}", label_visibility="collapsed")
             docs = st.file_uploader("Tambahkan file", type=sorted(tools.TEXT_EXTS | {"pdf"}),
@@ -592,7 +639,7 @@ def render_composer():
             if ss.files:
                 st.caption("File di sesi: " + ", ".join(ss.files))
         uploaded = list(imgs or []) + list(docs or [])
-        with c_set.popover("Pengaturan", icon=":material/tune:"):
+        with c_set.popover("Pengaturan", icon=":material/settings:", help="Pengaturan"):
             st.text_input("URL Colab (.gradio.live)", key="colab_url", placeholder="https://xxxx.gradio.live")
             if st.button("🔌 Tes koneksi", key="test_conn"):
                 try:
@@ -600,18 +647,13 @@ def render_composer():
                     st.success("Terhubung ke AO.")
                 except AOError as exc:
                     st.error(str(exc))
-        with c_opt.popover("Opsi", icon=":material/psychology:"):
+        with c_opt.popover("Opsi", icon=":material/neurology:", help="Mode otak: geser otak untuk mengganti level"):
             with st.container(key="modebox"):
                 mode = ss.get("mode", "Low")
-                temp, tok = MODES[mode]
-                st.markdown(
-                    f'<div class="ao-mode-head m-{mode.lower()}"><div class="ao-mode-t">Mode otak: {mode}</div>'
-                    f'<div class="ao-mode-d">{MODE_INFO[mode]}</div>'
-                    f'<div class="ao-mode-s"><span>temperature {temp:.2f}</span>'
-                    f'<span>max_new_tokens {tok}</span></div></div>', unsafe_allow_html=True)
                 with st.container(key="modesel"):
                     st.radio("Mode", list(MODES), key="mode", horizontal=True, label_visibility="collapsed")
-                st.button("🗑️ Reset percakapan", key="reset_chat", on_click=reset_chat)
+                st.markdown(f'<div class="ao-mode-d m-{mode.lower()}"><b>{mode}</b> · {MODE_INFO[mode]}</div>',
+                            unsafe_allow_html=True)
         c_mic.button("Suara", key="mic", icon=":material/mic:", disabled=True,
                      help="Input suara belum tersedia.")
         c_send.button("Kirim", key="send", icon=":material/arrow_upward:", on_click=submit_draft)
