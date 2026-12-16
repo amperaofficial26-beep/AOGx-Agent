@@ -132,15 +132,15 @@ code{font-family:'JetBrains Mono',ui-monospace,monospace!important;font-size:.86
 [data-testid="stExpander"],[data-testid="stStatus"]{border:1px solid var(--line)!important;border-radius:14px!important;background:rgba(18,12,25,.6)!important;margin-bottom:.5rem}
 @keyframes aoRingSpin{to{transform:rotateZ(360deg)}}
 /* loader: 2 busur tumbuh dari bawah -> tetesan naik -> putar 2x -> menutup -> jatuh */
-.ao-ld-mini{display:flex;align-items:center;gap:0;padding:0;margin:0}
-.ao-ld{position:relative;flex:none;width:34px;height:34px;display:inline-block;isolation:isolate}
+.ao-ld-mini{display:flex;align-items:center;justify-content:center;height:100%;width:100%;gap:0;padding:0;margin:0}
+.ao-ld{position:relative;flex:none;width:56px;height:56px;display:inline-block;isolation:isolate}
 .ao-ld-bloom{position:absolute;inset:-30%;border-radius:50%;background:radial-gradient(circle,rgba(130,175,255,.3) 0%,rgba(80,110,255,.12) 45%,transparent 70%);filter:blur(3px);animation:aoBloomSeq 5.6s ease-in-out infinite}
 .ao-ld-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;display:block}
 .ao-ld-rot{transform-box:view-box;transform-origin:32px 32px;animation:aoRotSeq 5.6s linear infinite}
 .ao-ld-arc{fill:none;stroke:url(#aoRg);stroke-width:2.2;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;animation:aoArcSeq 5.6s linear infinite}
 .ao-ld-dot{fill:#fff;opacity:0;transform-box:fill-box;transform-origin:50% 50%;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px #7fb2ff) drop-shadow(0 0 11px rgba(70,120,255,.75));animation:aoDotSeq 5.6s linear infinite}
 .ao-ld-cap{font-size:.9rem;font-weight:500;display:inline-flex;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.ao-ld-media{display:inline-flex;align-items:center;justify-content:center;overflow:visible}
+.ao-ld-media{display:flex;align-items:center;justify-content:center;width:100%;height:100%;overflow:visible}
 .ao-ld-vid{width:100%;height:100%;object-fit:contain;display:block;background:transparent;border-radius:50%}
 @keyframes aoArcSeq{0%{stroke-dashoffset:100;opacity:1;stroke-width:2.2}15%{stroke-dashoffset:0;opacity:1;stroke-width:2.2}60%{stroke-dashoffset:0;opacity:1;stroke-width:2.2}78%{stroke-dashoffset:0;opacity:0;stroke-width:1.1}100%{stroke-dashoffset:100;opacity:0;stroke-width:1.1}}
 @keyframes aoRotSeq{0%,30%{transform:rotate(0deg)}60%{transform:rotate(720deg)}100%{transform:rotate(720deg)}}
@@ -150,9 +150,9 @@ code{font-family:'JetBrains Mono',ui-monospace,monospace!important;font-size:.86
 /* baris loader live: iframe orb + label fase (label di-update tanpa restart animasi orb) */
 .st-key-ldrow{gap:.55rem!important;align-items:center!important;margin:0 0 .1rem!important;min-height:0!important;row-gap:0!important}
 .st-key-ldrow [data-testid="stElementContainer"]{width:auto!important;flex:0 0 auto!important;min-width:0!important;overflow:visible!important}
-.st-key-ldrow [data-testid="stElementContainer"]:has(iframe){flex:0 0 42px!important;width:42px!important;height:42px!important;min-width:42px!important;overflow:visible!important}
+.st-key-ldrow [data-testid="stElementContainer"]:has(iframe){flex:0 0 64px!important;width:64px!important;height:64px!important;min-width:64px!important;overflow:visible!important}
 .st-key-ldrow [data-testid="stMarkdownContainer"]{margin:0!important;padding:0!important;line-height:1.2!important}
-.st-key-ldrow iframe{border:0!important;background:transparent!important;width:42px!important;height:42px!important;display:block!important;overflow:visible!important}
+.st-key-ldrow iframe{border:0!important;background:transparent!important;width:64px!important;height:64px!important;display:block!important;overflow:visible!important}
 /* teks glow warna-warni berjalan kiri -> kanan */
 .ao-glow{background:linear-gradient(90deg,#cfd8ea 0%,#8fa3c4 14%,#4fd1ff 30%,#c77be6 46%,#ff7ac2 58%,#ffd479 70%,#8fa3c4 86%,#cfd8ea 100%);background-size:280% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:aoGlowSweep 2.4s linear infinite;filter:drop-shadow(0 0 6px rgba(160,120,255,.5)) drop-shadow(0 0 12px rgba(90,170,255,.3))}
 @keyframes aoGlowSweep{from{background-position:0% 0}to{background-position:-280% 0}}
@@ -596,9 +596,10 @@ def _loader_html() -> str:
             '</svg></span></div>')
 
 
-# Video loader (opsional): taruh file di assets/loading.(mp4|webm|gif).
+# Video loader (opsional): taruh file di assets/loading.(webm|mp4|gif).
 # Jika ada, animasi loading memakai video itu; jika tidak, pakai animasi SVG bawaan.
-LOADER_VIDEO_EXTS = ("mp4", "webm", "gif")
+# Urutan prioritas: webm (mendukung latar transparan/alpha) -> mp4 -> gif.
+LOADER_VIDEO_EXTS = ("webm", "mp4", "gif")
 LOADER_VIDEO_MIME = {"mp4": "video/mp4", "webm": "video/webm", "gif": "image/gif"}
 _LOADER_VIDEO_CACHE = {}
 
@@ -607,7 +608,8 @@ MAX_LOADER_VIDEO_BYTES = 12 * 1024 * 1024
 
 
 def loader_video_path():
-    """Cari file video loader di assets/ (dipakai untuk animasi loading)."""
+    """Cari file video loader di assets/ (dipakai untuk animasi loading).
+    Format dicek berurutan LOADER_VIDEO_EXTS (webm dulu karena bisa transparan)."""
     here = globals().get("__file__")
     if not here:
         cand = os.path.join(os.getcwd(), "app.py")
@@ -722,7 +724,7 @@ class Trace:
             with self._rowc:
                 self._orb_slot = st.empty()
                 with self._orb_slot:
-                    components.html(LOADER_CSS + _loader_html() + LOADER_JS, height=42)
+                    components.html(LOADER_CSS + _loader_html() + LOADER_JS, height=64)
                 self._ly = st.empty()
                 with self._ly:
                     self._cap()
