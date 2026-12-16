@@ -66,8 +66,8 @@ Balasan dibuat lokal dan diberi penanda _"Simulasi lokal"_. Perintah dikenali da
 ## Catatan pemakaian
 
 - Lampiran diunggah dari popover **Lampirkan** (ikon paperclip di kolom input, isinya **Tambahkan gambar** / **Tambahkan file**). Begitu dipilih, **preview** kartu lampiran (thumbnail gambar atau ikon ekstensi + nama + ukuran) langsung muncul di **atas kolom input**, lengkap dengan tombol ✕ untuk menghapus semua lampiran. Lampiran terkirim **bersama pesan berikutnya**, lalu pindah ke gelembung pesan pengguna (di kanan). Gambar hanya dilihat model pada pesan itu; untuk bertanya lagi tentang gambar yang sama, unggah ulang.
-- Gelembung chat: AO di **kiri**, pengguna di **kanan**.
-- Animasi loading: **bola putih bercahaya dengan cincin biru-putih miring yang berputar** (gaya AI thinking) ditampilkan di tengah gelembung AO; bola memanjang jadi tetesan secara berkala. Menghormati `prefers-reduced-motion`.
+- Gelembung chat: AO di **kiri**, pengguna di **kanan**. Avatar AI dihapus (tanpa ikon), avatar pengguna tetap ada.
+- Animasi loading: **mini orb bola putih bercahaya + cincin biru-putih miring yang berputar** (gaya AI thinking) tampil **satu baris** tepat di kiri teks fase loading, sejajar dengan tulisannya; bola memanjang jadi tetesan secara berkala. Menghormati `prefers-reduced-motion`.
 - Log proses **live tanpa kotak** (tidak lagi memakai `st.status`): tiap fase tampil sebagai baris dengan ikon berputar dan **teks glow warna-warni yang berjalan kiri → kanan**. Detail (link sumber, ringkasan halaman, cuplikan diff) muncul sebagai baris sekunder; log auto-scroll selama proses. Saat selesai, semua baris jadi centang hijau dan panel log menutup halus menjadi expander ringkas `Selesai dalam X detik` di bawah jawaban.
 - Butuh **Streamlit ≥ 1.48** karena memakai `st.container(horizontal=...)`, `border=False`, dan `st.popover`.
 - `edit_file` bekerja pada file teks/kode yang sudah diunggah (maks. 8000 karakter). Hasil edit tersimpan di memori sesi dan bisa diunduh lewat tombol di bawah jawaban.
