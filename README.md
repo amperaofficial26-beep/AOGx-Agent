@@ -48,7 +48,9 @@ Buka **⚙️ Kontrol** di pojok kanan atas, tempel URL `.gradio.live`, lalu mul
 
 ## Catatan pemakaian
 
-- Gambar dan file yang diunggah di ⚙️ Kontrol dikirim **bersama pesan berikutnya**. Gambar hanya dilihat model pada pesan itu; untuk bertanya lagi tentang gambar yang sama, unggah ulang.
+- Tombol **Gambar** / **File** ada langsung di kolom input (bukan popup). File yang dipilih tampil sebagai chip di kolom chat bersama pesan dan terkirim **bersama pesan berikutnya**; setelah terkirim, chip pindah ke gelembung pesan pengguna (di kanan). Gambar hanya dilihat model pada pesan itu; untuk bertanya lagi tentang gambar yang sama, unggah ulang.
+- Gelembung chat: AO di **kiri**, pengguna di **kanan**. Animasi *thinking* memakai tiga titik gradien yang memantul.
 - `edit_file` bekerja pada file teks/kode yang sudah diunggah (maks. 8000 karakter). Hasil edit tersimpan di memori sesi dan bisa diunduh lewat tombol di bawah jawaban.
 - `read_url` hanya menerima `http`/`https` dan menolak alamat jaringan privat/localhost.
 - Kontrak API: `messages_json`, `image_file`, `temperature` (0,4), `max_new_tokens` (512) ke `/chat`. Nama parameter di `app.py` dan `colab_server.py` harus tetap sama.
+- Memerlukan **Streamlit ≥ 1.48** (memakai `st.container(horizontal=...)`).

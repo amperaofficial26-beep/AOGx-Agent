@@ -79,10 +79,9 @@ header[data-testid="stHeader"]{background:transparent}
 .st-key-composer textarea{padding:.4rem .2rem .4rem 2.3rem!important;font-size:.95rem;color:var(--text)!important;min-height:64px}
 .st-key-composer textarea::placeholder{color:#7d7589}
 .st-key-composer [data-testid="InputInstructions"]{display:none}
-.st-key-composer [data-testid="stHorizontalBlock"]{flex-wrap:nowrap!important;align-items:center;gap:.15rem}
-.st-key-composer [data-testid="stColumn"],.st-key-composer [data-testid="column"]{flex:0 0 auto!important;width:auto!important;min-width:0!important;position:relative}
-.st-key-composer [data-testid="stHorizontalBlock"]>div:nth-child(4){flex:1 1 auto!important}
-.st-key-composer [data-testid="stHorizontalBlock"]>div:nth-child(2)::before,.st-key-composer [data-testid="stHorizontalBlock"]>div:nth-child(3)::before{content:"";position:absolute;left:0;top:50%;height:16px;width:1px;margin-top:-8px;background:rgba(255,255,255,.16)}
+.st-key-composer [data-testid="stHorizontalBlock"]:not(.st-key-attach){flex-wrap:nowrap!important;align-items:center;gap:.15rem}
+.st-key-composer [data-testid="stHorizontalBlock"]:not(.st-key-attach) [data-testid="stColumn"],.st-key-composer [data-testid="stHorizontalBlock"]:not(.st-key-attach) [data-testid="column"]{flex:0 0 auto!important;width:auto!important;min-width:0!important;position:relative}
+.st-key-composer [data-testid="stHorizontalBlock"]:not(.st-key-attach)>div:nth-child(2){flex:1 1 auto!important}
 .st-key-composer [data-testid="stPopover"] button{background:transparent;border:0;color:#d4ccdd;font-size:.75rem;padding:.3rem .55rem;min-height:0;gap:.35rem;box-shadow:none}
 .st-key-composer [data-testid="stPopover"] button:hover{color:#fff;background:rgba(255,255,255,.06)}
 .st-key-composer [data-testid="stPopover"] button p{font-size:.75rem}
@@ -103,17 +102,32 @@ header[data-testid="stHeader"]{background:transparent}
 .ao-card-ic{width:28px;height:28px;border-radius:50%;background:#1b1820;display:flex;align-items:center;justify-content:center;color:#d9d2e2}
 .ao-card-t{font-size:.8rem;font-weight:500;margin:.85rem 0 .3rem;color:var(--text)}
 .ao-card-d{font-size:.74rem;line-height:1.45;color:var(--muted)}
-/* gelembung chat */
-[data-testid="stChatMessage"]{background:transparent;padding:.3rem 0;gap:.65rem;animation:aoIn .38s cubic-bezier(.2,.8,.2,1) both}
+/* gelembung chat: AO di kiri, pengguna di kanan */
+[data-testid="stChatMessage"]{background:transparent!important;padding:.3rem 0;gap:.65rem;align-items:flex-start;animation:aoIn .38s cubic-bezier(.2,.8,.2,1) both}
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageContent"][aria-label="Chat message from user"]),
 [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"],[data-testid="chatAvatarIcon-user"]){flex-direction:row-reverse}
-[data-testid="stChatMessageContent"]{flex:0 1 auto;width:auto;max-width:88%;padding:.75rem 1rem;border-radius:18px;line-height:1.6;background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:6px}
+[data-testid="stChatMessageContent"]{flex:0 1 auto!important;width:auto;max-width:88%;margin:0!important;padding:.75rem 1rem;border-radius:18px;line-height:1.6;background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:6px}
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageContent"][aria-label="Chat message from user"]) [data-testid="stChatMessageContent"],
 [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"],[data-testid="chatAvatarIcon-user"]) [data-testid="stChatMessageContent"]{background:linear-gradient(135deg,#6a2a95,#a23bd0);border-color:#9a46c4;border-bottom-left-radius:18px;border-bottom-right-radius:6px;max-width:80%}
+[data-testid="stChatMessageAvatarCustom"]{border-radius:50%!important;border:0!important;background:#1b1820!important;color:#c77be6!important}
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageContent"][aria-label="Chat message from user"]) [data-testid="stChatMessageAvatarCustom"]{background:linear-gradient(135deg,#b13fdc,#7d22b8)!important;color:#fff!important}
+[data-testid="stChatMessageContent"] img{border-radius:10px}
+.ao-pills{display:flex;flex-wrap:wrap;gap:.35rem;margin:0 0 .5rem}
+.ao-pill{display:inline-flex;align-items:center;gap:.3rem;font-size:.7rem;font-weight:500;padding:.16rem .55rem;border-radius:999px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);color:#f6f0fc;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ao-pill-s{opacity:.65;font-weight:400}
+.ao-pill-n{max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stMarkdown pre,[data-testid="stCode"] pre{border-radius:12px;border:1px solid var(--line);background:#0a0710!important}
 code{font-family:'JetBrains Mono',ui-monospace,monospace!important;font-size:.86em}
 [data-testid="stExpander"],[data-testid="stStatus"]{border:1px solid var(--line)!important;border-radius:14px!important;background:rgba(18,12,25,.6)!important;margin-bottom:.5rem}
-.ao-live{display:flex;align-items:center;gap:.65rem;font-size:.93rem;padding:.2rem 0 .4rem}
-.ao-dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--accent);animation:aoPulse 1.4s infinite}
-@keyframes aoPulse{0%{box-shadow:0 0 0 0 rgba(192,107,224,.6)}70%{box-shadow:0 0 0 10px rgba(192,107,224,0)}100%{box-shadow:0 0 0 0 rgba(192,107,224,0)}}
+.ao-live{display:flex;align-items:center;gap:.7rem;font-size:.93rem;padding:.25rem 0 .45rem}
+.ao-think{position:relative;display:inline-flex;align-items:center;gap:5px;flex:none;height:20px;padding:0 2px}
+.ao-think::before{content:"";position:absolute;inset:-6px -8px;border-radius:999px;background:radial-gradient(closest-side,rgba(192,107,224,.35),transparent 78%);filter:blur(2px);animation:aoHalo 1.9s ease-in-out infinite;z-index:0}
+.ao-think i{position:relative;z-index:1;width:7px;height:7px;border-radius:50%;background:linear-gradient(135deg,#4fd1ff 0%,#c06be0 55%,#ff4fa8 100%);box-shadow:0 0 8px rgba(192,107,224,.55);animation:aoBounce 1.2s cubic-bezier(.45,0,.55,1) infinite}
+.ao-think i:nth-child(2){animation-delay:.15s}
+.ao-think i:nth-child(3){animation-delay:.3s}
+@keyframes aoBounce{0%,70%,100%{transform:translateY(0) scale(.72);opacity:.4;box-shadow:0 0 8px rgba(192,107,224,.35)}30%{transform:translateY(-6px) scale(1.12);opacity:1;box-shadow:0 0 16px rgba(255,79,168,.9)}}
+@keyframes aoHalo{0%,100%{opacity:.35;transform:scale(.92)}50%{opacity:.85;transform:scale(1.08)}}
+@media (prefers-reduced-motion:reduce){.ao-think i,.ao-think::before,.ao-shimmer{animation:none!important}}
 .ao-shimmer{background:linear-gradient(90deg,#9b94a6 0%,#f4f0f8 42%,#c06be0 58%,#9b94a6 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:aoShimmer 2.1s linear infinite}
 @keyframes aoShimmer{to{background-position:-220% 0}}
 .stDownloadButton>button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:14px}
@@ -121,7 +135,7 @@ code{font-family:'JetBrains Mono',ui-monospace,monospace!important;font-size:.86
 [data-testid="stElementContainer"]:has(iframe[height="0"]){position:absolute;height:0;overflow:hidden;visibility:hidden}
 @media (max-width:640px){
   .block-container{padding-left:.75rem;padding-right:.75rem}
-  [data-testid="stChatMessageContent"],[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"],[data-testid="chatAvatarIcon-user"]) [data-testid="stChatMessageContent"]{max-width:94%}
+  [data-testid="stChatMessageContent"],[data-testid="stChatMessage"]:has([data-testid="stChatMessageContent"][aria-label="Chat message from user"]) [data-testid="stChatMessageContent"],[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"],[data-testid="chatAvatarIcon-user"]) [data-testid="stChatMessageContent"]{max-width:94%}
   .ao-hero{padding-top:2vh}.ao-hero h1{font-size:1.25rem;margin-bottom:3rem}
 }
 """.replace("__SPARKLE__", SPARKLE)
@@ -136,22 +150,40 @@ EXTRA_CSS = """
 .st-key-composer [data-testid="stPopover"] button [data-testid="stIconMaterial"]:not(:first-child),.st-key-composer [data-testid="stPopover"] button svg:not(:first-child){display:none!important}
 /* popup umum */
 [data-testid="stPopoverBody"]{background:#150e1d!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:18px!important;box-shadow:0 18px 50px rgba(0,0,0,.55)!important;padding:.5rem!important}
-[data-testid="stPopoverBody"]:has([class*="st-key-up_"]){width:min(290px,92vw)!important;min-width:0!important}
 [data-testid="stPopoverBody"]:has(.st-key-modebox){width:min(300px,94vw)!important;min-width:0!important;padding:.9rem 1rem!important}
-/* popup lampiran */
-[class*="st-key-up_"]{--lbl:"";--ic:none}
-.st-key-up_img_0,[class*="st-key-up_img"]{--lbl:"Tambahkan gambar";--ic:url("__ICON_IMG__")}
-[class*="st-key-up_file"]{--lbl:"Tambahkan file";--ic:url("__ICON_FILE__")}
-[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"]{padding:0!important;background:transparent!important;border:0!important}
-[class*="st-key-up_"] [data-testid="stFileUploaderDropzoneInstructions"],[class*="st-key-up_"] small{display:none!important}
-[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"] button{width:100%;justify-content:flex-start;gap:.9rem;background:transparent!important;border:0!important;box-shadow:none!important;padding:.7rem .75rem;border-radius:12px;color:#eee8f5;min-height:0;transition:background .15s}
-[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"] button:hover{background:rgba(255,255,255,.07)!important}
-[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"] button>*{display:none!important}
-[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"] button::before{content:"";flex:none;width:20px;height:20px;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
-[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"] button::after{content:var(--lbl);font-size:.9rem;font-weight:400}
-[class*="st-key-up_"] [data-testid="stFileUploaderFile"]{background:rgba(255,255,255,.05);border-radius:10px;margin:.1rem .4rem;padding:.15rem .4rem}
-[class*="st-key-up_"] [data-testid="stFileUploaderFileName"]{font-size:.78rem}
-.ao-attach-note{color:#8b8497;font-size:.7rem;padding:.35rem .8rem .2rem;border-top:1px solid rgba(255,255,255,.09);margin-top:.3rem}
+/* lampiran: tombol kecil + tray chip langsung di dalam kolom chat (komposer) */
+.st-key-attach{gap:.4rem!important;align-items:center;flex-wrap:wrap!important;padding:.05rem 0 .15rem!important;margin:0!important;overflow:visible!important}
+.st-key-attach [data-testid="stElementContainer"]{flex:0 0 auto!important;width:auto!important;min-width:0!important;max-width:100%}
+.st-key-attach [data-testid="stFileUploader"]{width:auto!important;max-width:100%}
+.st-key-attach [data-testid="stWidgetLabel"],.st-key-attach label{display:none!important}
+[class*="st-key-up_"]{--lbl:"";--ic:none;position:relative}
+[class*="st-key-up_img"]{--lbl:"Gambar";--ic:url("__ICON_IMG__")}
+[class*="st-key-up_file"]{--lbl:"File";--ic:url("__ICON_FILE__")}
+[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"]{position:relative;display:inline-flex!important;align-items:center!important;gap:.35rem!important;padding:.3rem .62rem!important;background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.16)!important;border-radius:999px!important;min-height:0!important;height:auto!important;min-width:0!important;cursor:pointer;transition:border-color .15s,background .15s;overflow:visible!important}
+[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"]:hover{border-color:#c06be0!important;background:rgba(192,107,224,.12)!important}
+[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"]:not(:has([data-testid="stFileChips"])) button{display:none!important}
+[class*="st-key-up_"] [data-testid="stFileUploaderDropzoneInstructions"]{display:none!important}
+[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"]::before{content:"";flex:none;width:15px;height:15px;background:currentColor;color:#cfc6da;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat;pointer-events:none}
+[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"]::after{content:var(--lbl);font-size:.74rem;color:#cfc6da;pointer-events:none;white-space:nowrap}
+[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"]>span{display:none!important}
+/* saat file sudah dipilih: dropzone berubah jadi tray chip (di kolom chat), label disembunyikan */
+[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"]:has([data-testid="stFileChips"]){display:block!important;padding:0!important;border:0!important;background:transparent!important;width:100%!important}
+[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"]:has([data-testid="stFileChips"])::before,[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"]:has([data-testid="stFileChips"])::after{display:none!important}
+[class*="st-key-up_"] [data-testid="stFileChips"]{gap:.4rem!important;align-items:center}
+[class*="st-key-up_"] [data-testid="stFileChip"]{min-width:0!important;background:rgba(192,107,224,.12)!important;border:1px solid rgba(192,107,224,.34)!important;border-radius:14px!important;padding:.25rem .45rem!important;gap:.45rem!important}
+[class*="st-key-up_"] [data-testid="stFileChip"] img,[class*="st-key-up_"] [data-testid="stFileChipImagePreview"]{border-radius:8px!important;width:36px!important;height:36px!important;object-fit:cover}
+[class*="st-key-up_"] [data-testid="stFileChipName"]{font-size:.76rem!important;color:#f4eefb!important;max-width:150px}
+[class*="st-key-up_"] [data-testid="stFileChipDeleteBtn"]{display:flex!important;align-items:center}
+[class*="st-key-up_"] [data-testid="stFileChipDeleteBtn"] button{display:flex!important;align-items:center;justify-content:center;color:#d9cfe6!important;width:22px!important;height:22px!important;min-height:22px!important;border-radius:50%!important;background:transparent!important;border:0!important;padding:0!important}
+[class*="st-key-up_"] [data-testid="stFileChipDeleteBtn"] button:hover{background:rgba(255,255,255,.14)!important;color:#fff!important}
+[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"] [aria-label="Add files"]{display:inline-flex!important;align-items:center;justify-content:center;width:28px!important;height:28px!important;min-height:28px!important;padding:0!important;border-radius:50%!important;background:rgba(255,255,255,.07)!important;border:1px solid rgba(255,255,255,.18)!important;color:#d9cfe6!important}
+[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"] [aria-label="Add files"]:hover{border-color:#c06be0!important;color:#fff!important}
+/* Streamlit 1.48–1.5x: daftar file lama (di luar dropzone) tetap digaya jadi chip di kolom chat */
+[class*="st-key-up_"] [data-testid="stFileUploaderFile"]{background:rgba(192,107,224,.12)!important;border:1px solid rgba(192,107,224,.34)!important;border-radius:14px!important;padding:.25rem .45rem!important;margin:.3rem 0 0!important;gap:.45rem!important;width:auto!important}
+[class*="st-key-up_"] [data-testid="stFileUploaderFile"] img{border-radius:8px!important;width:34px!important;height:34px!important;object-fit:cover}
+[class*="st-key-up_"] [data-testid="stFileUploaderFileName"]{font-size:.76rem!important;color:#f4eefb!important;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[class*="st-key-up_"] [data-testid="stFileUploaderDeleteBtn"] button{display:flex!important;align-items:center;justify-content:center;color:#d9cfe6!important;width:22px!important;height:22px!important;min-height:22px!important;border-radius:50%!important;background:transparent!important;border:0!important;padding:0!important}
+[class*="st-key-up_"] [data-testid="stFileUploaderPagination"]{font-size:.66rem;color:#9b94a6;margin:.2rem 0 0}
 /* popup mode otak: geser otak untuk pindah level */
 @property --p{syntax:'<percentage>';inherits:true;initial-value:16.667%}
 @property --mc{syntax:'<color>';inherits:true;initial-value:#4fd1ff}
@@ -179,20 +211,11 @@ EXTRA_CSS = """
 @keyframes aoGlow{0%,100%{box-shadow:0 0 40px 6px rgba(120,110,255,.38),0 0 90px 20px rgba(255,80,190,.2)}50%{box-shadow:0 0 18px 2px rgba(120,110,255,.14),0 0 50px 8px rgba(255,80,190,.07)}}
 @media (prefers-reduced-motion:reduce){.ao-orb,.ao-orb-in,.ao-orb-in i,.ao-orb::after{animation:none!important}}
 .ao-hero h1{margin-bottom:3.4rem}
-/* lampiran lebih ringkas */
-[data-testid="stPopoverBody"]:has([class*="st-key-up_"]){width:min(236px,92vw)!important;max-height:none!important;overflow:visible!important;padding:.35rem!important}
-[data-testid="stPopoverBody"]:has([class*="st-key-up_"]) [data-testid="stVerticalBlock"]{gap:.1rem!important}
-[class*="st-key-up_"] [data-testid="stWidgetLabel"]{display:none!important}
-[class*="st-key-up_"] section,[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"]{min-height:0!important;height:auto!important;padding:0!important}
-[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"] button{padding:.5rem .65rem!important;height:auto!important;min-height:0!important;line-height:1.2}
-.ao-attach-note{font-size:.66rem;padding:.3rem .65rem .1rem}
 /* tombol komposer: hanya ikon */
 .st-key-composer [data-testid="stPopover"] button p,.st-key-composer [data-testid="stPopover"] button [data-testid="stMarkdownContainer"]{display:none!important}
 .st-key-composer [data-testid="stPopover"] button>:last-child:not(:first-child),.st-key-composer [data-testid="stPopover"] button>div>:last-child:not(:first-child){display:none!important}
 .st-key-composer [data-testid="stPopover"] button{width:34px;height:34px;min-height:34px;padding:0!important;border-radius:50%!important;justify-content:center;gap:0}
-.st-key-composer [data-testid="stHorizontalBlock"]>div:nth-child(2)::before,.st-key-composer [data-testid="stHorizontalBlock"]>div:nth-child(3)::before{display:none!important}
-.st-key-composer [data-testid="stHorizontalBlock"]>div:nth-child(4){flex:0 0 auto!important}
-.st-key-composer [data-testid="stHorizontalBlock"]>div:nth-child(3){flex:1 1 auto!important}
+.st-key-composer [data-testid="stHorizontalBlock"]:not(.st-key-attach) [data-testid="stColumn"]:nth-child(2){flex:1 1 auto!important}
 """
 
 
@@ -312,12 +335,52 @@ def fmt_duration(seconds: float) -> str:
     return f"{seconds:.1f}".replace(".", ",")
 
 
+def fmt_size(n: float) -> str:
+    n = float(n or 0)
+    for unit in ("B", "KB", "MB", "GB"):
+        if n < 1024 or unit == "GB":
+            return f"{n:.0f} {unit}" if unit == "B" else f"{n:.1f} {unit}".replace(".", ",")
+        n /= 1024
+    return f"{n:.1f} GB"
+
+
+def _att_list(atts) -> list:
+    out = []
+    for a in atts or []:
+        if isinstance(a, dict):
+            out.append({"name": a.get("name", "file"), "size": a.get("size", 0)})
+        else:
+            out.append({"name": str(a), "size": 0})
+    return out
+
+
+def _chip_text(text: str) -> str:
+    """Escape teks agar aman di dalam HTML st.markdown (tanpa memicu markdown)."""
+    s = html.escape(str(text), quote=True)
+    # '#' harus diproses duluan supaya entitas seperti &#95; tidak ikut ter-escape.
+    for ch, ent in (("#", "&#35;"), ("$", "&#36;"), ("_", "&#95;"), ("*", "&#42;"),
+                    ("`", "&#96;"), ("~", "&#126;"), ("|", "&#124;"), ("\\", "&#92;"),
+                    ("[", "&#91;"), ("]", "&#93;")):
+        s = s.replace(ch, ent)
+    return s
+
+
+def attachment_pills(atts) -> str:
+    pills = "".join(
+        f'<span class="ao-pill"><span class="ao-pill-n">{_chip_text(a["name"])}</span>'
+        + (f'<span class="ao-pill-s">{fmt_size(a["size"])}</span>' if a.get("size") else "")
+        + '</span>'
+        for a in _att_list(atts)
+    )
+    return f'<div class="ao-pills">{pills}</div>' if pills else ""
+
+
 def init_state():
     ss = st.session_state
     ss.setdefault("messages", [])
     ss.setdefault("mode", "Low")
     ss.setdefault("files", {})
-    ss.setdefault("seen", set())
+    ss.setdefault("sent_ids", set())
     ss.setdefault("uploader_key", 0)
     ss.setdefault("client", None)
     ss.setdefault("client_url", "")
@@ -446,7 +509,7 @@ class Trace:
         self.steps.append({"label": label, "details": []})
         self.status.update(label=label, state="running")
         self.live.markdown(
-            f'<div class="ao-live"><span class="ao-dot"></span>'
+            f'<div class="ao-live"><span class="ao-think"><i></i><i></i><i></i></span>'
             f'<span class="ao-shimmer">{html.escape(label)}</span></div>',
             unsafe_allow_html=True)
         st.markdown(f"**{_md(label)}**")
@@ -575,9 +638,9 @@ def run_agent(trace: Trace, history: list, prompt: str, uploads: list, ctx: dict
 def render_message(m: dict, idx: int):
     with st.chat_message(m["role"], avatar=":material/auto_awesome:" if m["role"] == "assistant" else ":material/person:"):
         if m.get("image"):
-            st.image(m["image"], width=220)
+            st.image(m["image"], width=240)
         if m.get("attachments"):
-            st.caption("📎 " + ", ".join(m["attachments"]))
+            st.markdown(attachment_pills(m["attachments"]), unsafe_allow_html=True)
         if m["role"] == "assistant" and m.get("steps"):
             with st.status(m.get("duration_label", "Selesai"),
                            state="error" if m.get("error") else "complete", expanded=False):
@@ -604,40 +667,68 @@ def build_history(msgs: list) -> list:
 
 def reset_chat():
     ss = st.session_state
-    ss.messages, ss.files, ss.seen = [], {}, set()
+    ss.messages, ss.files, ss.sent_ids = [], {}, set()
+    ss.pending_files = []
+    ss.uploader_key += 1
+
+
+def _current_uploads() -> list:
+    """Ambil file yang sedang menempel di tray lampiran komposer."""
+    ss = st.session_state
+    out = []
+    for k in (f"up_img_{ss.uploader_key}", f"up_file_{ss.uploader_key}"):
+        try:
+            val = ss.get(k)
+        except Exception:
+            val = None
+        if val:
+            out.extend(list(val) if isinstance(val, (list, tuple)) else [val])
+    return out
+
+
+def _take_uploads():
+    """Pindahkan file tray ke `pending_files` lalu kosongkan tray (file masuk gelembung chat)."""
+    ss = st.session_state
+    pending = _current_uploads()
+    if not pending:
+        ss.pending_files = []
+        return
+    ss.pending_files = [{"name": f.name, "size": getattr(f, "size", 0),
+                         "data": f.getvalue()} for f in pending]
     ss.uploader_key += 1
 
 
 def set_pending(text: str):
+    if not (text or "").strip():
+        return
+    _take_uploads()
     st.session_state.pending = text
 
 
 def submit_draft():
     ss = st.session_state
     text = (ss.get("draft") or "").strip()
-    if text:
-        ss.pending = text
-        ss.draft = ""
+    if not text:
+        return
+    _take_uploads()
+    ss.pending = text
+    ss.draft = ""
 
 
 def render_composer():
-    """Kotak input bergaya kaca: teks, Lampirkan / Pengaturan / Opsi, mic, kirim."""
+    """Kotak input bergaya kaca: teks, tray lampiran, Pengaturan / Opsi, mic, kirim."""
     ss = st.session_state
     with st.container(key="composer"):
         st.text_area("Pesan", key="draft", placeholder="Tanya apa saja...", height=68,
                      label_visibility="collapsed")
-        c_att, c_set, _sp, c_opt, c_mic, c_send = st.columns(6, vertical_alignment="center")
-        with c_att.popover("Lampirkan", icon=":material/attach_file:", help="Lampirkan"):
-            imgs = st.file_uploader("Tambahkan gambar", type=sorted(tools.IMAGE_EXTS), accept_multiple_files=True,
+        with st.container(key="attach", horizontal=True, vertical_alignment="center", gap="small"):
+            imgs = st.file_uploader("Gambar", type=sorted(tools.IMAGE_EXTS), accept_multiple_files=True,
                                     key=f"up_img_{ss.uploader_key}", label_visibility="collapsed")
-            docs = st.file_uploader("Tambahkan file", type=sorted(tools.TEXT_EXTS | {"pdf"}),
+            docs = st.file_uploader("File", type=sorted(tools.TEXT_EXTS | {"pdf"}),
                                     accept_multiple_files=True, key=f"up_file_{ss.uploader_key}",
                                     label_visibility="collapsed")
-            st.markdown('<div class="ao-attach-note">Dikirim bersama pesan berikutnya · maks. 20 MB</div>',
-                        unsafe_allow_html=True)
-            if ss.files:
-                st.caption("File di sesi: " + ", ".join(ss.files))
         uploaded = list(imgs or []) + list(docs or [])
+        c_set, _sp, c_opt, c_mic, c_send = st.columns(5, vertical_alignment="center")
         with c_set.popover("Pengaturan", icon=":material/settings:", help="Pengaturan"):
             st.text_input("URL Colab (.gradio.live)", key="colab_url", placeholder="https://xxxx.gradio.live")
             if st.button("🔌 Tes koneksi", key="test_conn"):
@@ -706,17 +797,30 @@ def main():
     if not prompt:
         return
 
-    new_files = [f for f in (uploaded or []) if f"{f.name}:{f.size}" not in ss.seen]
-    uploads = [(f.name, f.getvalue()) for f in new_files]
-    for f in new_files:
-        ss.seen.add(f"{f.name}:{f.size}")
+    pending_files = ss.pop("pending_files", None) or []
+    if pending_files:
+        # File dikirim lewat tombol Kirim: sudah diambil dari tray di callback submit_draft.
+        atts = [{"name": p["name"], "size": p.get("size", 0)} for p in pending_files]
+        uploads = [(p["name"], p["data"]) for p in pending_files]
+        img_data = next(
+            (p["data"] for p in reversed(pending_files)
+             if tools.file_ext(p["name"]) in tools.IMAGE_EXTS and len(p["data"]) < 5_000_000),
+            None)
+    else:
+        new_files = [f for f in (uploaded or [])
+                     if getattr(f, "file_id", f"{f.name}:{f.size}") not in ss.sent_ids]
+        for f in new_files:
+            ss.sent_ids.add(getattr(f, "file_id", f"{f.name}:{f.size}"))
+        uploads = [(f.name, f.getvalue()) for f in new_files]
+        atts = [{"name": f.name, "size": getattr(f, "size", 0)} for f in new_files]
+        img = next((f for f in reversed(new_files) if tools.file_ext(f.name) in tools.IMAGE_EXTS
+                    and f.size < 5_000_000), None)
+        img_data = img.getvalue() if img is not None else None
 
     history = build_history(ss.messages)
-    user_msg = {"role": "user", "content": prompt, "model": prompt,
-                "attachments": [f.name for f in new_files]}
-    img = next((f for f in reversed(new_files) if tools.file_ext(f.name) in tools.IMAGE_EXTS), None)
-    if img is not None and img.size < 5_000_000:
-        user_msg["image"] = img.getvalue()
+    user_msg = {"role": "user", "content": prompt, "model": prompt, "attachments": atts}
+    if img_data is not None:
+        user_msg["image"] = img_data
     ss.messages.append(user_msg)
     render_message(user_msg, len(ss.messages) - 1)
 
