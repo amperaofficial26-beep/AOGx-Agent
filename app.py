@@ -267,8 +267,24 @@ EXTRA_CSS = """
 .ao-track.t-1{--p:50%;--mc:#a66bff;--d2:var(--mc)}
 .ao-track.t-2{--p:83.333%;--mc:#ff4fa8;--d2:var(--mc);--d3:var(--mc)}
 .ao-track.ao-drag{transition:none!important;cursor:grabbing}
-.ao-track::before{content:"";position:absolute;top:16px;left:calc(16.667% - 6px);right:calc(16.667% - 6px);height:12px;padding:0 6px;box-sizing:border-box;background:radial-gradient(circle,var(--d1) 0 4.5px,transparent 5px) 0 50%/12px 12px no-repeat,radial-gradient(circle,var(--d2) 0 4.5px,transparent 5px) 50% 50%/12px 12px no-repeat,radial-gradient(circle,var(--d3) 0 4.5px,transparent 5px) 100% 50%/12px 12px no-repeat,linear-gradient(90deg,#4fd1ff 0,var(--mc) calc((var(--p) - 16.667%) * 1.5),rgba(255,255,255,.1) calc((var(--p) - 16.667%) * 1.5)) 0 50%/100% 4px no-repeat;background-origin:border-box,border-box,border-box,content-box;background-clip:border-box}
+.ao-track::before{content:"";position:absolute;top:16px;left:calc(16.667% - 6px);right:calc(16.667% - 6px);height:12px;padding:0 6px;box-sizing:border-box;background:radial-gradient(circle,var(--d1) 0 4.5px,transparent 5px) 0 50%/12px 12px no-repeat,radial-gradient(circle,var(--d2) 0 4.5px,transparent 5px) 50% 50%/12px 12px no-repeat,radial-gradient(circle,var(--d3) 0 4.5px,transparent 5px) 100% 50%/12px 12px no-repeat,linear-gradient(rgba(255,255,255,.1),rgba(255,255,255,.1)) 0 50%/100% 4px no-repeat,linear-gradient(90deg,#4fd1ff,var(--mc)) 0 50%/calc((var(--p) - 16.667%) * 1.5) 8px no-repeat;background-origin:border-box,border-box,border-box,content-box,content-box;background-clip:border-box}
 .ao-track::after{content:"";position:absolute;top:4px;left:var(--p);width:36px;height:36px;transform:translateX(-50%);border-radius:50%;pointer-events:none;z-index:3;background:url("__BRAIN__") center/20px no-repeat,radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--mc) 70%,#fff) 0%,var(--mc) 55%,color-mix(in srgb,var(--mc) 55%,#000) 100%);box-shadow:0 0 0 4px #150e1d,0 0 22px 2px var(--mc)}
+/* jawaban AO muncul bertahap dengan efek fade + blur */
+@keyframes aoLineReveal{from{opacity:0;filter:blur(8px);transform:translateY(7px)}to{opacity:1;filter:blur(0);transform:translateY(0)}}
+[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] .stMarkdown p,
+[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] .stMarkdown h1,
+[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] .stMarkdown h2,
+[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] .stMarkdown h3,
+[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] .stMarkdown li,
+[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] [data-testid="stCodeBlock"]{animation:aoLineReveal .58s cubic-bezier(.2,.75,.25,1) both}
+[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] .stMarkdown>*:nth-child(2){animation-delay:.08s}
+[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] .stMarkdown>*:nth-child(3){animation-delay:.16s}
+[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] .stMarkdown>*:nth-child(4){animation-delay:.24s}
+[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] .stMarkdown>*:nth-child(n+5){animation-delay:.3s}
+/* popover, dialog, menu, dan tooltip tampil lembut, bukan mendadak */
+@keyframes aoPopupIn{from{opacity:0;filter:blur(5px);transform:translateY(7px) scale(.985)}to{opacity:1;filter:blur(0);transform:translateY(0) scale(1)}}
+[data-baseweb="popover"],[role="dialog"],[data-testid="stTooltipContent"],[data-testid="stSelectboxVirtualDropdown"]{animation:aoPopupIn .24s cubic-bezier(.2,.8,.2,1) both;transform-origin:top center}
+@media (prefers-reduced-motion:reduce){[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] .stMarkdown p,[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] .stMarkdown h1,[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] .stMarkdown h2,[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] .stMarkdown h3,[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] .stMarkdown li,[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] [data-testid="stCodeBlock"],[data-baseweb="popover"],[role="dialog"],[data-testid="stTooltipContent"],[data-testid="stSelectboxVirtualDropdown"]{animation:none!important}}
 /* bola plasma */
 .ao-orb{position:relative;width:128px;height:128px;margin:0 auto 1.5rem;border-radius:50%;background:radial-gradient(circle,#07040d 30%,#000 100%);overflow:hidden;isolation:isolate;box-shadow:0 0 40px 6px rgba(120,110,255,.38),0 0 90px 20px rgba(255,80,190,.2);animation:aoGlow 7s ease-in-out infinite}
 .ao-orb-in{position:absolute;inset:0;animation:aoBreath 7s ease-in-out infinite}
@@ -343,8 +359,16 @@ function bind(){
       const st = app ? app.getAttribute('data-test-script-state') : '';
       if(st === 'running' || st === 'stopRequested' || st === 'rerunRequested') return;
       const b = d.querySelector('.st-key-send button');
-      ta.blur();          // commit isi textarea ke Streamlit
-      if(b) b.click();    // trigger tombol kirim pada tick yang sama (1 batch, 1 rerun)
+      if(!b || b.disabled) return;
+      // Biarkan Streamlit menerima nilai terbaru dari textarea sebelum klik
+      // mengirim rerun; bila klik dilakukan pada tick yang sama, nilai draft
+      // kadang masih tertinggal di state Python.
+      ta.dispatchEvent(new Event('input', {bubbles:true}));
+      ta.blur();
+      setTimeout(() => {
+        const send = d.querySelector('.st-key-send button');
+        if(send && !send.disabled) send.click();
+      }, 100);
     }
   }, true);
 }
