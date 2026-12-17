@@ -218,7 +218,10 @@ EXTRA_CSS = """
 .st-key-composer [data-testid="stPopover"] button [data-testid="stIconMaterial"]:not(:first-child),.st-key-composer [data-testid="stPopover"] button svg:not(:first-child){display:none!important}
 /* popup umum */
 [data-testid="stPopoverBody"]{background:#150e1d!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:18px!important;box-shadow:0 18px 50px rgba(0,0,0,.55)!important;padding:.5rem!important}
-[data-testid="stPopoverBody"]:has(.st-key-modebox){width:min(300px,94vw)!important;min-width:0!important;padding:.9rem 1rem!important}
+[data-testid="stPopoverBody"]:has(.st-key-modebox){width:min(340px,94vw)!important;min-width:0!important;max-height:none!important;overflow:visible!important;padding:.9rem 1rem!important}
+.st-key-modeactions [data-testid="stHorizontalBlock"]{gap:.35rem!important}
+.st-key-modeactions button{width:100%;min-height:2rem!important;padding:.3rem .45rem!important;border-radius:10px!important;background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.12)!important;color:#ded7e8!important;font-size:.72rem!important;box-shadow:none!important}
+.st-key-modeactions button:hover{border-color:rgba(192,107,224,.7)!important;background:rgba(192,107,224,.14)!important;color:#fff!important}
 /* popup lampiran (Lampirkan) */
 [data-testid="stPopoverBody"]:has([class*="st-key-up_"]){width:min(260px,92vw)!important;max-height:none!important;overflow:visible!important;padding:.35rem!important}
 [data-testid="stPopoverBody"]:has([class*="st-key-up_"]) [data-testid="stVerticalBlock"]{gap:.1rem!important}
@@ -1460,6 +1463,12 @@ def set_pending(text: str):
     st.session_state.pending = text
 
 
+def select_mode(mode: str):
+    """Pilih level lewat tombol popup; tetap bisa diubah setelah chat dimulai."""
+    if mode in MODES:
+        st.session_state["mode"] = mode
+
+
 def submit_draft():
     ss = st.session_state
     if ss.get("_ao_running"):
@@ -1555,6 +1564,12 @@ def render_composer():
                 st.markdown(f'<div class="ao-track t-{idx}"></div>', unsafe_allow_html=True)
                 with st.container(key="moderadio"):
                     st.radio("Mode", list(MODES), key="mode", horizontal=True, label_visibility="collapsed")
+                with st.container(key="modeactions"):
+                    mode_cols = st.columns(3)
+                    for col, mode_name in zip(mode_cols, MODES):
+                        label = f"✓ {mode_name}" if mode_name == mode else mode_name
+                        col.button(label, key=f"set_mode_{mode_name.lower()}",
+                                   on_click=select_mode, args=(mode_name,))
                 st.markdown(f'<div class="ao-mode-d m-{mode.lower()}"><b>{mode}</b> · {MODE_INFO[mode]}</div>',
                             unsafe_allow_html=True)
         c_mic.button("Suara", key="mic", icon=":material/mic:", disabled=True,
