@@ -84,7 +84,9 @@ header[data-testid="stHeader"]{background:transparent}
 .st-key-composer [data-testid="stTextArea"]::before{content:"";position:absolute;left:0;top:.45rem;width:22px;height:22px;background:url("__SPARKLE__") no-repeat center/contain;z-index:2;pointer-events:none}
 .st-key-composer [data-baseweb="textarea"],.st-key-composer [data-baseweb="base-input"],.st-key-composer textarea{background:transparent!important;border:0!important;box-shadow:none!important}
 .st-key-composer textarea{padding:.55rem .2rem .55rem 2.3rem!important;font-size:.95rem;color:var(--text)!important;min-height:84px;overflow-y:hidden!important;scrollbar-width:none!important}
-.st-key-composer textarea::-webkit-scrollbar{display:none!important}
+.st-key-composer textarea::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+.st-key-composer,.st-key-composer [data-testid="stVerticalBlock"],.st-key-composer [data-testid="stTextArea"],.st-key-composer [data-baseweb="textarea"],.st-key-composer textarea{overflow-y:hidden!important;scrollbar-width:none!important;-ms-overflow-style:none!important}
+.st-key-composer::-webkit-scrollbar,.st-key-composer *::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
 .st-key-composer textarea::placeholder{color:#7d7589}
 .st-key-composer [data-testid="InputInstructions"]{display:none}
 .st-key-composer [data-testid="stHorizontalBlock"]:not(.st-key-attprev){flex-wrap:nowrap!important;align-items:center;gap:.15rem}
