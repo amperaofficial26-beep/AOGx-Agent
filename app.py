@@ -96,9 +96,20 @@ header[data-testid="stHeader"]{background:transparent}
 .st-key-mic button,.st-key-send button{width:34px;height:34px;min-height:34px;border-radius:50%!important;padding:0!important;display:flex;align-items:center;justify-content:center}
 .st-key-mic button p,.st-key-send button p{display:none}
 .st-key-mic button{background:#26222d;border:0;color:#d9d2e2}
-.st-key-send button{background:linear-gradient(180deg,#b13fdc,#7d22b8);border:0;color:#fff;box-shadow:0 4px 16px rgba(160,60,210,.45)}
+.st-key-send button{background:linear-gradient(180deg,#b13fdc,#7d22b8);border:0;color:#fff;box-shadow:0 4px 16px rgba(160,60,210,.45);position:relative;transition:background .25s ease,box-shadow .25s ease,transform .18s ease}
 .st-key-send button:hover{filter:brightness(1.12);transform:none;background:linear-gradient(180deg,#bd4de6,#8a2cc6);color:#fff}
 .st-key-mic,.st-key-send{display:flex;justify-content:flex-end}
+/* tombol kirim (pesawat kertas) <-> tombol stop (segitiga) saat loading: morph mulus.
+   Streamlit memasang data-test-script-state="running" di .stApp selama script berjalan,
+   jadi transformasi terjadi otomatis tanpa render ulang. */
+.st-key-send button{isolation:isolate;overflow:visible}
+.st-key-send button [data-testid="stIconMaterial"],.st-key-send button svg{transition:opacity .18s ease,transform .3s cubic-bezier(.3,.9,.3,1.2)}
+.st-key-send button::after{content:"";position:absolute;left:50%;top:50%;width:12px;height:12px;background:#fff;clip-path:polygon(12% 0,12% 100%,100% 50%);opacity:0;transform:translate(-50%,-50%) rotate(90deg) scale(.2);transition:opacity .18s ease,transform .32s cubic-bezier(.3,.9,.3,1.25);z-index:1;pointer-events:none}
+.stApp[data-test-script-state="running"] .st-key-send button [data-testid="stIconMaterial"],.stApp[data-test-script-state="running"] .st-key-send button svg,.stApp[data-test-script-state="rerunRequested"] .st-key-send button [data-testid="stIconMaterial"],.stApp[data-test-script-state="rerunRequested"] .st-key-send button svg,.stApp[data-test-script-state="stopRequested"] .st-key-send button [data-testid="stIconMaterial"],.stApp[data-test-script-state="stopRequested"] .st-key-send button svg{transform:rotate(-90deg) scale(.4);opacity:0}
+.stApp[data-test-script-state="running"] .st-key-send button::after,.stApp[data-test-script-state="rerunRequested"] .st-key-send button::after,.stApp[data-test-script-state="stopRequested"] .st-key-send button::after{opacity:1;transform:translate(-50%,-50%) rotate(0deg) scale(1.15)}
+.stApp[data-test-script-state="running"] .st-key-send button::before,.stApp[data-test-script-state="rerunRequested"] .st-key-send button::before,.stApp[data-test-script-state="stopRequested"] .st-key-send button::before{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 2px rgba(192,107,224,.4);animation:aoStopPulse 1.4s ease-in-out infinite;pointer-events:none}
+@keyframes aoStopPulse{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.25);opacity:.2}}
+@media (prefers-reduced-motion:reduce){.st-key-send button::after,.st-key-send button [data-testid="stIconMaterial"],.st-key-send button svg{transition:none!important}.stApp[data-test-script-state="running"] .st-key-send button::before{animation:none!important}}
 /* kartu */
 [class*="st-key-card_"]{position:relative;background:#050408;border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:.9rem .95rem 1rem;gap:0;min-height:112px}
 [class*="st-key-card_"] [data-testid="stElementContainer"]:has(button){position:absolute;top:.85rem;right:.85rem;width:auto!important}
@@ -131,6 +142,7 @@ header[data-testid="stHeader"]{background:transparent}
 code{font-family:'JetBrains Mono',ui-monospace,monospace!important;font-size:.86em}
 [data-testid="stExpander"],[data-testid="stStatus"]{border:1px solid var(--line)!important;border-radius:14px!important;background:rgba(18,12,25,.6)!important;margin-bottom:.5rem}
 @keyframes aoRingSpin{to{transform:rotateZ(360deg)}}
+@keyframes aoStopSpin{to{transform:rotate(360deg)}}
 /* loader: 2 busur tumbuh dari bawah -> tetesan naik -> putar 2x -> menutup -> jatuh */
 .ao-ld-mini{display:flex;align-items:center;justify-content:center;height:100%;width:100%;gap:0;padding:0;margin:0}
 .ao-ld{position:relative;flex:none;width:32px;height:32px;display:inline-block;isolation:isolate}
@@ -161,6 +173,7 @@ code{font-family:'JetBrains Mono',ui-monospace,monospace!important;font-size:.86
 @media (prefers-reduced-motion:reduce){.ao-glow{animation:none!important;background-position:38% 0}}
 /* log proses live tanpa kotak */
 .ao-log{display:flex;flex-direction:column;gap:.22rem;padding:.05rem 0 .5rem;font-size:.86rem;color:#a9a3b8;line-height:1.45}
+.ao-log-open{padding:.1rem 0 .25rem}
 /* area log live: iframe transparan tanpa kotak/scrollbar */
 [data-testid="stChatMessage"] [data-testid="stElementContainer"]:has(iframe){border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;overflow:visible!important}
 [data-testid="stChatMessage"] iframe{border:0!important;background:transparent!important;display:block;color-scheme:normal}
@@ -183,6 +196,8 @@ code{font-family:'JetBrains Mono',ui-monospace,monospace!important;font-size:.86
 .ao-log-err{margin:.02rem 0 .1rem 1.4rem;font-size:.78rem;color:#ff9d9d}
 .ao-done{display:flex;align-items:center;gap:.38rem;font-size:.72rem;color:#7f7990;padding:.1rem 0 .6rem}
 .ao-done-ic{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;background:rgba(95,208,138,.14);color:#5fd08a;font-size:.6rem;line-height:1;font-weight:700}
+.ao-done-ic.ao-stop-ic{background:rgba(255,170,90,.16);color:#ffb066;font-size:.55rem}
+.ao-stopped{font-size:.8rem;color:#ffb066;opacity:.9;padding:.1rem 0 .5rem}
 .stDownloadButton>button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:14px}
 .stDownloadButton>button:hover{border-color:var(--accent);color:#fff}
 [data-testid="stElementContainer"]:has(iframe[height="0"]){position:absolute;height:0;overflow:hidden;visibility:hidden}
@@ -317,12 +332,19 @@ function bind(){
     if(!n.children.length && /^(expand_more|expand_less|keyboard_arrow_down|keyboard_arrow_up)$/.test(n.textContent.trim())) n.style.display = 'none';
   });
   const ta = d.querySelector('.st-key-composer textarea');
-  if(!ta || ta.dataset.aoBound) return;
+  if(!ta) return;
+  if(!ta.dataset.aoHint){ ta.dataset.aoHint = '1'; ta.setAttribute('enterkeyhint', 'send'); }
+  if(ta.dataset.aoBound) return;
   ta.dataset.aoBound = '1';
   ta.addEventListener('keydown', e => {
-    if(e.key === 'Enter' && !e.shiftKey && !e.isComposing){
-      e.preventDefault(); ta.blur();
-      setTimeout(() => { const b = d.querySelector('.st-key-send button'); if(b) b.click(); }, 90);
+    if((e.key === 'Enter' || e.keyCode === 13) && !e.shiftKey && !e.isComposing){
+      e.preventDefault();
+      const app = d.querySelector('.stApp');
+      const st = app ? app.getAttribute('data-test-script-state') : '';
+      if(st === 'running' || st === 'stopRequested' || st === 'rerunRequested') return;
+      const b = d.querySelector('.st-key-send button');
+      ta.blur();          // commit isi textarea ke Streamlit
+      if(b) b.click();    // trigger tombol kirim pada tick yang sama (1 batch, 1 rerun)
     }
   }, true);
 }
@@ -367,6 +389,17 @@ if(!d.__aoDrag){
 
 class AOError(Exception):
     """Kesalahan yang ditampilkan ramah di UI."""
+
+
+def _yield_probe():
+    """Titik yield untuk Streamlit: sentuh session_state supaya permintaan
+    stop/rerun yang tertunda (dari klik tombol stop saat loading) langsung
+    diproses lewat StopException / RerunException. Exception biasa ditelan
+    agar aman dipanggil di luar konteks Streamlit (mis. pengujian)."""
+    try:
+        st.session_state.get("_ao_running")
+    except Exception:
+        pass
 
 
 # --------------------------------------------------------------------------- #
@@ -441,6 +474,9 @@ def init_state():
     ss.setdefault("simulate", True)
     ss.setdefault("client", None)
     ss.setdefault("client_url", "")
+    ss.setdefault("_ao_running", False)
+    ss.setdefault("_ao_live_steps", None)
+    ss.setdefault("_ao_start", 0.0)
     if "colab_url" not in ss:
         ss["colab_url"] = _secret_url()
 
@@ -477,6 +513,7 @@ def get_client(raw_url: str) -> Client:
 
 
 def call_ao(client, messages, image_path, temperature, max_tokens, timeout=CALL_TIMEOUT) -> str:
+    job = None
     try:
         job = client.submit(
             messages_json=json.dumps(messages, ensure_ascii=False),
@@ -485,7 +522,26 @@ def call_ao(client, messages, image_path, temperature, max_tokens, timeout=CALL_
             max_new_tokens=int(max_tokens),
             api_name="/chat",
         )
-        out = job.result(timeout=timeout)
+        # tunggu hasil sambil tetap memberi Streamlit kesempatan memproses
+        # permintaan stop (klik tombol segitiga saat loading)
+        deadline = time.time() + float(timeout)
+        got = False
+        try:
+            while True:
+                try:
+                    out = job.result(timeout=0.25)
+                    got = True
+                    break
+                except (cf.TimeoutError, TimeoutError):
+                    if time.time() >= deadline:
+                        raise
+                    _yield_probe()
+        finally:
+            if not got:
+                try:
+                    job.cancel()   # batalkan juga di sisi Colab bila mungkin
+                except Exception:
+                    pass
     except (cf.TimeoutError, TimeoutError):
         st.session_state.client = None
         raise AOError(f"AO tidak menjawab dalam {timeout} detik. Sesi Colab mungkin terputus atau "
@@ -736,10 +792,22 @@ class Trace:
         self._ly.markdown(f'<span class="ao-ld-cap"><span class="ao-glow">'
                           f'{html.escape(label)}</span></span>', unsafe_allow_html=True)
 
+    def _sync_state(self):
+        """Simpan langkah live ke session_state supaya bisa dirender ulang
+        oleh run berikutnya bila proses dihentikan di tengah jalan."""
+        try:
+            st.session_state["_ao_live_steps"] = [
+                {"label": st_.get("label", ""), "details": list(st_.get("details", []))}
+                for st_ in self.steps
+            ]
+        except Exception:
+            pass
+
     def _paint(self):
         if not self.steps:
             return
         self._ensure()
+        self._sync_state()
         if self.finished:
             # bersihkan baris loader (orb + label), sisakan log ringkas
             try:
@@ -788,11 +856,16 @@ class Trace:
 
 
 def _steps_block(m: dict, expanded: bool = False):
-    """Kotak log ringkas (expander) untuk pesan yang sudah selesai."""
+    """Log aktivitas yang sudah selesai: ditampilkan langsung tanpa kolom/kotak."""
     if not m.get("steps"):
         return
-    with st.expander(m.get("duration_label", "Selesai"), expanded=expanded):
-        st.markdown(f'<div class="ao-log">{steps_html(m["steps"])}</div>', unsafe_allow_html=True)
+    head = m.get("duration_label", "Selesai")
+    if not expanded:
+        ic = "⏹" if m.get("stopped") else _CHECK
+        cls = "ao-done-ic ao-stop-ic" if m.get("stopped") else "ao-done-ic"
+        head = f'<span class="{cls}">{ic}</span><span>{_md(head)}</span>'
+    st.markdown(f'<div class="ao-log ao-log-open">{steps_html(m["steps"])}'
+                f'</div><div class="ao-done">{head}</div>', unsafe_allow_html=True)
 
 
 def execute_tool(call: dict, trace: Trace, ctx: dict, edited: dict) -> dict:
@@ -1067,7 +1140,16 @@ def _sim_sleep(seconds: float):
         speed = float(os.environ.get("AO_SIM_SPEED", "1") or 1)
     except ValueError:
         speed = 1.0
-    time.sleep(max(0.0, seconds * speed))
+    total = max(0.0, seconds * speed)
+    # tidur dalam potongan kecil sambil memberi titik yield ke Streamlit,
+    # supaya klik tombol stop langsung menghentikan proses
+    end = time.time() + total
+    while True:
+        _yield_probe()
+        left = end - time.time()
+        if left <= 0:
+            return
+        time.sleep(min(0.2, left))
 
 
 def _sim_step(trace: "Trace", label: str, detail: str | None = None, delay: float = 3.0):
@@ -1285,10 +1367,14 @@ def render_message(m: dict, idx: int):
             st.markdown(attachment_pills(m["attachments"]), unsafe_allow_html=True)
         if m["role"] == "assistant":
             _steps_block(m)
-        st.markdown(m["content"])
+        if m.get("stopped") and m["role"] == "assistant":
+            st.markdown('<div class="ao-stopped">⏹ Proses dihentikan oleh pengguna.</div>',
+                        unsafe_allow_html=True)
+        else:
+            st.markdown(m["content"])
         for j, (name, data) in enumerate(m.get("downloads", [])):
             st.download_button(f"⬇️ Unduh {name}", data, file_name=name, key=f"dl_{idx}_{j}")
-        if m["role"] == "assistant" and m.get("duration_label"):
+        if m["role"] == "assistant" and m.get("duration_label") and not m.get("steps"):
             st.markdown(f'<div class="ao-done"><span class="ao-done-ic">{_CHECK}</span>'
                         f'<span>{_md(m["duration_label"])}</span></div>',
                         unsafe_allow_html=True)
@@ -1296,7 +1382,7 @@ def render_message(m: dict, idx: int):
 
 def build_history(msgs: list) -> list:
     items = [{"role": m["role"], "content": m["model"]}
-             for m in msgs if not m.get("skip") and not m.get("error")]
+             for m in msgs if not m.get("skip") and not m.get("error") and not m.get("stopped")]
     out, total = [], 0
     for item in reversed(items):
         total += len(item["content"])
@@ -1314,6 +1400,7 @@ def reset_chat():
     ss.messages, ss.files, ss.sent_ids = [], {}, set()
     ss.pending_files = []
     ss.uploader_key += 1
+    ss["_ao_running"] = False
 
 
 def _current_uploads() -> list:
@@ -1351,6 +1438,11 @@ def set_pending(text: str):
 
 def submit_draft():
     ss = st.session_state
+    if ss.get("_ao_running"):
+        # tombol yang sama sedang berperan sebagai tombol stop (segitiga):
+        # klik ini memicu rerun Streamlit yang menghentikan proses berjalan.
+        # Jangan kirim draft apa pun.
+        return
     text = (ss.get("draft") or "").strip()
     if not text:
         return
@@ -1443,7 +1535,7 @@ def render_composer():
                             unsafe_allow_html=True)
         c_mic.button("Suara", key="mic", icon=":material/mic:", disabled=True,
                      help="Input suara belum tersedia.")
-        c_send.button("Kirim", key="send", icon=":material/arrow_upward:", on_click=submit_draft)
+        c_send.button("Kirim", key="send", icon=":material/send:", on_click=submit_draft)
     return uploaded
 
 
@@ -1478,9 +1570,29 @@ def render_cards():
             st.button(tag, key=f"cardbtn_{key}", on_click=set_pending, args=(QUICK_PROMPTS[key],))
 
 
+def _finalize_interrupted(ss):
+    """Run baru setelah proses dihentikan paksa: rapikan pesan terakhir jadi 'Dihentikan'.
+    Hanya mengubah state (pesan akan dirender oleh loop render_message di main)."""
+    live = ss.get("_ao_live_steps") or []
+    dur = fmt_duration(max(0.0, time.time() - float(ss.get("_ao_start") or time.time())))
+    label = f"Dihentikan setelah {dur} detik"
+    steps = [dict(st_) for st_ in live]
+    if ss.messages and ss.messages[-1].get("role") == "user":
+        ss.messages.append({"role": "assistant", "content": "",
+                            "model": "", "stopped": True, "steps": steps,
+                            "duration_label": label})
+
+
 def main():
     init_state()
     ss = st.session_state
+
+    # --- proses sebelumnya dihentikan (tombol stop / interaksi saat loading) ---
+    if ss.get("_ao_running"):
+        ss["_ao_running"] = False
+        _finalize_interrupted(ss)
+        ss["_ao_live_steps"] = None
+
     prompt = ss.pop("pending", None)
     chat_mode = bool(ss.messages) or bool(prompt)
     st.markdown(f"<style>{CSS}{CSS_CHAT_MODE if chat_mode else ''}</style>", unsafe_allow_html=True)
@@ -1497,6 +1609,10 @@ def main():
 
     if not prompt:
         return
+
+    ss["_ao_running"] = True
+    ss["_ao_start"] = time.time()
+    ss["_ao_live_steps"] = []
 
     pending_files = ss.pop("pending_files", None) or []
     if pending_files:
@@ -1558,13 +1674,12 @@ def main():
             st.markdown(answer)
             for j, (name, data) in enumerate(downloads):
                 st.download_button(f"⬇️ Unduh {name}", data, file_name=name, key=f"dl_{idx}_{j}")
-            st.markdown(f'<div class="ao-done"><span class="ao-done-ic">{_CHECK}</span>'
-                        f'<span>{_md(label)}</span></div>',
-                        unsafe_allow_html=True)
             user_msg["model"] = model_user_text
             ss.messages.append({"role": "assistant", "content": answer, "model": answer,
                                 "steps": trace.steps, "duration_label": label,
                                 "downloads": downloads})
+    ss["_ao_running"] = False
+    ss["_ao_live_steps"] = None
 
 
 main()
