@@ -244,16 +244,18 @@ EXTRA_CSS = """
 [class*="st-key-up_"] [data-testid="stFileChipDeleteBtn"] button{display:flex!important;align-items:center;justify-content:center;width:20px!important;height:20px!important;min-height:20px!important;border-radius:50%!important;background:transparent!important;border:0!important;color:#d9cfe6!important;padding:0!important}
 .ao-attach-note{color:#8b8497;font-size:.7rem;padding:.35rem .8rem .2rem;border-top:1px solid rgba(255,255,255,.09);margin-top:.3rem}
 /* preview lampiran di atas kolom chat (di dalam kotak input) */
-.st-key-attprev{flex-direction:row!important;align-items:center!important;gap:.45rem!important;flex-wrap:wrap!important;padding:0 0 .35rem!important;margin:0 0 .3rem!important;border-bottom:1px solid rgba(255,255,255,.08)}
+.st-key-attprev{position:relative!important;flex-direction:row!important;align-items:center!important;gap:.45rem!important;flex-wrap:wrap!important;padding:0 1.55rem .35rem 0!important;margin:0 0 .3rem!important;border-bottom:1px solid rgba(255,255,255,.08)}
 .st-key-attprev [data-testid="stElementContainer"]{width:auto!important;flex:0 0 auto!important}
 .ao-apv-row{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
 .ao-apv{display:flex;align-items:center;gap:.45rem;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:.22rem .55rem .22rem .28rem;max-width:200px;animation:aoIn .22s both}
-.ao-apv-img{width:40px;height:40px;border-radius:9px;object-fit:cover;display:block}
+.ao-apv-image{padding:0;width:92px;height:64px;overflow:hidden;border-radius:10px;background:rgba(255,255,255,.04)}
+.ao-apv-img{width:92px;height:64px;border-radius:9px;object-fit:cover;display:block}
+.st-key-attprev .st-key-clear_atts{position:absolute!important;top:0!important;right:0!important;width:20px!important;z-index:5!important}
 .ao-apv-ic{width:40px;height:40px;border-radius:9px;background:rgba(192,107,224,.16);border:1px solid rgba(192,107,224,.35);display:flex;align-items:center;justify-content:center;font-size:.56rem;font-weight:600;color:#e6d6fb;letter-spacing:.03em}
 .ao-apv-meta{display:flex;flex-direction:column;min-width:0}
 .ao-apv-n{font-size:.72rem;color:#f2ecf9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px}
 .ao-apv-s{font-size:.63rem;color:#8d87a0}
-.st-key-clear_atts button{width:28px!important;height:28px!important;min-height:28px!important;padding:0!important;border-radius:50%!important;background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.14)!important;color:#b6aec4!important;box-shadow:none!important}
+.st-key-clear_atts button{width:19px!important;height:19px!important;min-height:19px!important;padding:0!important;border-radius:50%!important;background:rgba(8,6,14,.82)!important;border:1px solid rgba(255,255,255,.22)!important;color:#d0c8d9!important;box-shadow:0 2px 8px rgba(0,0,0,.35)!important}
 .st-key-clear_atts button p{display:none!important}
 .st-key-clear_atts button:hover{color:#fff!important;border-color:#c06be0!important;background:rgba(192,107,224,.16)!important}
 /* popup mode otak: geser otak untuk pindah level */
@@ -351,32 +353,29 @@ function bind(){
     if(!n.children.length && /^(expand_more|expand_less|keyboard_arrow_down|keyboard_arrow_up)$/.test(n.textContent.trim())) n.style.display = 'none';
   });
   const ta = d.querySelector('.st-key-composer textarea');
-  if(!ta) return;
-  if(!ta.dataset.aoHint){ ta.dataset.aoHint = '1'; ta.setAttribute('enterkeyhint', 'send'); }
-  if(ta.dataset.aoBound) return;
-  ta.dataset.aoBound = '1';
-  ta.addEventListener('keydown', e => {
-    if((e.key === 'Enter' || e.keyCode === 13) && !e.shiftKey && !e.isComposing){
-      e.preventDefault();
-      const app = d.querySelector('.stApp');
-      const st = app ? app.getAttribute('data-test-script-state') : '';
-      if(st === 'running' || st === 'stopRequested' || st === 'rerunRequested') return;
-      const b = d.querySelector('.st-key-send button');
-      if(!b || b.disabled) return;
-      // Biarkan Streamlit menerima nilai terbaru dari textarea sebelum klik
-      // mengirim rerun; bila klik dilakukan pada tick yang sama, nilai draft
-      // kadang masih tertinggal di state Python.
-      ta.dispatchEvent(new Event('input', {bubbles:true}));
-      ta.blur();
-      setTimeout(() => {
-        const send = d.querySelector('.st-key-send button');
-        if(send && !send.disabled) send.click();
-      }, 100);
-    }
-  }, true);
+  if(ta && !ta.dataset.aoHint){ ta.dataset.aoHint = '1'; ta.setAttribute('enterkeyhint', 'send'); }
 }
 bind();
 new MutationObserver(bind).observe(d.body, {childList:true, subtree:true});
+
+// Delegasi di document tetap aktif ketika Streamlit mengganti textarea setelah chat dimulai.
+if(!d.__aoEnterBound){
+  d.__aoEnterBound = true;
+  d.addEventListener('keydown', e => {
+    const ta = e.target;
+    if(!ta || !ta.matches || !ta.matches('.st-key-composer textarea')) return;
+    if((e.key !== 'Enter' && e.keyCode !== 13) || e.shiftKey || e.isComposing) return;
+    e.preventDefault();
+    const app = d.querySelector('.stApp');
+    const state = app ? app.getAttribute('data-test-script-state') : '';
+    if(state === 'running' || state === 'stopRequested' || state === 'rerunRequested') return;
+    ta.blur();
+    setTimeout(() => {
+      const send = d.querySelector('.st-key-send button');
+      if(send && !send.disabled) send.click();
+    }, 120);
+  }, true);
+}
 
 </script>"""
 
@@ -462,7 +461,9 @@ def init_state():
     ss = st.session_state
     ss.setdefault("messages", [])
     ss.setdefault("mode", "Low")
-    ss.setdefault("mode_slider", list(MODES).index(ss["mode"]))
+    if not ss.get("_mode_slider_v2"):
+        ss["mode_slider"] = list(MODES).index(ss.get("mode", "Low")) * 50
+        ss["_mode_slider_v2"] = True
     ss.setdefault("files", {})
     ss.setdefault("sent_ids", set())
     ss.setdefault("uploader_key", 0)
@@ -477,8 +478,9 @@ def init_state():
 
 
 def sync_mode_from_slider():
-    """Sinkronkan nilai slider native Streamlit ke mode model."""
-    idx = max(0, min(2, int(st.session_state.get("mode_slider", 0))))
+    """Peta posisi slider 0–100 ke tiga profil model."""
+    value = max(0, min(100, int(st.session_state.get("mode_slider", 0))))
+    idx = 0 if value < 34 else 1 if value < 67 else 2
     st.session_state["mode"] = list(MODES)[idx]
 
 
@@ -1480,10 +1482,14 @@ def attachment_preview(files) -> str:
         ext = tools.file_ext(name)
         if ext in tools.IMAGE_EXTS:
             uri = _thumb_uri(data)
-            left = (f'<img class="ao-apv-img" src="{uri}" alt="">' if uri
-                    else f'<span class="ao-apv-ic">{html.escape((ext or "img").upper())}</span>')
-        else:
-            left = f'<span class="ao-apv-ic">{html.escape((ext or "file")[:4].upper())}</span>'
+            if uri:
+                cards.append(f'<div class="ao-apv ao-apv-image"><img class="ao-apv-img" '
+                             f'src="{uri}" alt="Lampiran gambar"></div>')
+            else:
+                cards.append(f'<div class="ao-apv ao-apv-image"><span class="ao-apv-ic">'
+                             f'{html.escape((ext or "img").upper())}</span></div>')
+            continue
+        left = f'<span class="ao-apv-ic">{html.escape((ext or "file")[:4].upper())}</span>'
         cards.append(f'<div class="ao-apv">{left}<span class="ao-apv-meta">'
                      f'<span class="ao-apv-n">{html.escape(name)}</span>'
                      f'<span class="ao-apv-s">{fmt_size(size)}</span></span></div>')
@@ -1527,9 +1533,10 @@ def render_composer():
                     st.error(str(exc))
         with c_opt.popover("Opsi", icon=":material/neurology:", help="Mode otak: geser otak untuk mengganti level"):
             with st.container(key="modebox"):
-                mode = ss.get("mode", "Low")
-                idx = list(MODES).index(mode)
-                pos = idx * 50
+                slider_pos = max(0, min(100, int(ss.get("mode_slider", 0))))
+                idx = 0 if slider_pos < 34 else 1 if slider_pos < 67 else 2
+                mode = list(MODES)[idx]
+                pos = slider_pos
                 with st.container(key="modecontrol"):
                     st.markdown(
                         f'<div class="ao-mode-control m-{mode.lower()}" style="--progress:{pos}%">'
@@ -1544,7 +1551,7 @@ def render_composer():
                         '<span class="ao-spectrum-thumb"></span></div>'
                         '<div class="ao-spectrum-labels"><span>Low</span><span>Balanced</span><span>Max</span></div>'
                         '</div>', unsafe_allow_html=True)
-                    st.slider("Mode", min_value=0, max_value=2, step=1, key="mode_slider",
+                    st.slider("Mode", min_value=0, max_value=100, step=1, key="mode_slider",
                               on_change=sync_mode_from_slider, label_visibility="collapsed")
                 st.markdown(f'<div class="ao-mode-d m-{mode.lower()}"><b>{mode}</b> · {MODE_INFO[mode]}</div>',
                             unsafe_allow_html=True)
