@@ -245,12 +245,12 @@ EXTRA_CSS = """
 [class*="st-key-up_"] [data-testid="stFileChipDeleteBtn"] button{display:flex!important;align-items:center;justify-content:center;width:20px!important;height:20px!important;min-height:20px!important;border-radius:50%!important;background:transparent!important;border:0!important;color:#d9cfe6!important;padding:0!important}
 .ao-attach-note{color:#8b8497;font-size:.7rem;padding:.35rem .8rem .2rem;border-top:1px solid rgba(255,255,255,.09);margin-top:.3rem}
 /* preview lampiran di atas kolom chat (di dalam kotak input) */
-.st-key-attprev{position:relative!important;padding:0!important;margin:-.6rem 0 .2rem!important;border-bottom:1px solid rgba(255,255,255,.08)}
+.st-key-attprev{position:relative!important;box-sizing:border-box;min-height:112px!important;padding:0 0 .5rem!important;margin:-.6rem 0 .2rem!important;border-bottom:1px solid rgba(255,255,255,.08)}
 .st-key-attprev [class*="st-key-remove_att_"]{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important}
-.ao-apv-row{display:flex;flex-wrap:wrap;gap:.45rem;align-items:flex-start;padding:.05rem 0 .35rem}
+.ao-apv-row{display:flex;flex-wrap:wrap;gap:.45rem;align-items:flex-start;min-height:104px;box-sizing:border-box;padding:.05rem 0 .35rem}
 .ao-apv{position:relative;display:flex;align-items:center;gap:.45rem;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:.22rem .55rem .22rem .28rem;max-width:200px;animation:aoIn .22s both}
-.ao-apv-image{padding:0;width:116px;height:82px;overflow:visible;border-radius:11px;background:rgba(255,255,255,.04);box-shadow:0 5px 16px rgba(0,0,0,.22)}
-.ao-apv-img{width:112px;height:78px;border-radius:10px;object-fit:cover;display:block}
+.ao-apv-image{padding:0;width:90px;height:68px;overflow:visible;border-radius:10px;background:rgba(255,255,255,.04);box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.ao-apv-img{width:86px;height:64px;border-radius:9px;object-fit:cover;display:block}
 .ao-apv-x{position:absolute;top:-7px;right:-7px;z-index:6;display:flex;align-items:center;justify-content:center;width:19px;height:19px;padding:0;border:1px solid rgba(255,255,255,.3);border-radius:50%;background:rgba(8,6,14,.92);color:#e6dfed;font:500 14px/1 Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.42);transition:transform .16s ease,background .16s ease,border-color .16s ease}
 .ao-apv-x:hover{transform:scale(1.08);background:#281b35;border-color:#c06be0;color:#fff}
 .ao-apv-ic{width:40px;height:40px;border-radius:9px;background:rgba(192,107,224,.16);border:1px solid rgba(192,107,224,.35);display:flex;align-items:center;justify-content:center;font-size:.56rem;font-weight:600;color:#e6d6fb;letter-spacing:.03em}
