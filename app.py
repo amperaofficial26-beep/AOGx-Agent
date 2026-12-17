@@ -83,7 +83,7 @@ header[data-testid="stHeader"]{background:transparent}
 .st-key-composer [data-testid="stTextArea"]{position:relative}
 .st-key-composer [data-testid="stTextArea"]::before{content:"";position:absolute;left:0;top:.45rem;width:22px;height:22px;background:url("__SPARKLE__") no-repeat center/contain;z-index:2;pointer-events:none}
 .st-key-composer [data-baseweb="textarea"],.st-key-composer [data-baseweb="base-input"],.st-key-composer textarea{background:transparent!important;border:0!important;box-shadow:none!important}
-.st-key-composer textarea{padding:.4rem .2rem .4rem 2.3rem!important;font-size:.95rem;color:var(--text)!important;min-height:64px}
+.st-key-composer textarea{padding:.55rem .2rem .55rem 2.3rem!important;font-size:.95rem;color:var(--text)!important;min-height:96px}
 .st-key-composer textarea::placeholder{color:#7d7589}
 .st-key-composer [data-testid="InputInstructions"]{display:none}
 .st-key-composer [data-testid="stHorizontalBlock"]:not(.st-key-attprev){flex-wrap:nowrap!important;align-items:center;gap:.15rem}
@@ -1549,7 +1549,7 @@ def render_composer():
                 for f, key in zip(tray, remove_keys):
                     st.button("Hapus lampiran", key=key, on_click=remove_upload,
                               args=(_upload_uid(f),), help="Hapus lampiran ini")
-        st.text_area("Pesan", key="draft", placeholder="Tanya apa saja...", height=68,
+        st.text_area("Pesan", key="draft", placeholder="Tanya apa saja...", height=108,
                      label_visibility="collapsed")
         c_att, c_set, _sp, c_opt, c_mic, c_send = st.columns(6, vertical_alignment="center")
         with c_att.popover("Lampirkan", icon=":material/attach_file:", help="Lampirkan"):
