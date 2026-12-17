@@ -1551,7 +1551,7 @@ def render_composer():
                         '<span class="ao-spectrum-thumb"></span></div>'
                         '<div class="ao-spectrum-labels"><span>Low</span><span>Balanced</span><span>Max</span></div>'
                         '</div>', unsafe_allow_html=True)
-                    st.slider("Mode", min_value=0, max_value=100, step=1, key="mode_slider",
+                    st.slider("Mode", min_value=0, max_value=100, step=50, key="mode_slider",
                               on_change=sync_mode_from_slider, label_visibility="collapsed")
                 st.markdown(f'<div class="ao-mode-d m-{mode.lower()}"><b>{mode}</b> · {MODE_INFO[mode]}</div>',
                             unsafe_allow_html=True)
