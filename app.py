@@ -219,9 +219,6 @@ EXTRA_CSS = """
 /* popup umum */
 [data-testid="stPopoverBody"]{background:#150e1d!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:18px!important;box-shadow:0 18px 50px rgba(0,0,0,.55)!important;padding:.5rem!important}
 [data-testid="stPopoverBody"]:has(.st-key-modebox){width:min(340px,94vw)!important;min-width:0!important;max-height:none!important;overflow:visible!important;padding:.9rem 1rem!important}
-.st-key-modeactions [data-testid="stHorizontalBlock"]{gap:.35rem!important}
-.st-key-modeactions button{width:100%;min-height:2rem!important;padding:.3rem .45rem!important;border-radius:10px!important;background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.12)!important;color:#ded7e8!important;font-size:.72rem!important;box-shadow:none!important}
-.st-key-modeactions button:hover{border-color:rgba(192,107,224,.7)!important;background:rgba(192,107,224,.14)!important;color:#fff!important}
 /* popup lampiran (Lampirkan) */
 [data-testid="stPopoverBody"]:has([class*="st-key-up_"]){width:min(260px,92vw)!important;max-height:none!important;overflow:visible!important;padding:.35rem!important}
 [data-testid="stPopoverBody"]:has([class*="st-key-up_"]) [data-testid="stVerticalBlock"]{gap:.1rem!important}
@@ -382,21 +379,23 @@ if(!d.__aoDrag){
   d.__aoDrag = true;
   d.addEventListener('pointerdown', e => {
     const rg = e.target.closest && e.target.closest('.ao-track');
-    if(!rg || e.button > 0) return;
+    if(!rg || e.button !== 0) return;
     e.preventDefault();
     const r = rg.getBoundingClientRect();
-    let pct = 16.667;
+    const pointerId = e.pointerId;
+    let pct = Math.max(16.667, Math.min(83.333, (e.clientX - r.left) / r.width * 100));
     rg.classList.add('ao-drag');
-    try{ rg.setPointerCapture(e.pointerId); }catch(_){}
     const upd = ev => {
+      if(ev.pointerId !== pointerId) return;
       pct = Math.max(16.667, Math.min(83.333, (ev.clientX - r.left) / r.width * 100));
       rg.style.setProperty('--p', pct + '%');
       rg.style.setProperty('--mc', colorAt((pct - 16.667) / 66.667));
     };
-    const done = () => {
-      rg.removeEventListener('pointermove', upd);
-      rg.removeEventListener('pointerup', done);
-      rg.removeEventListener('pointercancel', done);
+    const done = ev => {
+      if(ev.pointerId !== pointerId) return;
+      d.removeEventListener('pointermove', upd, true);
+      d.removeEventListener('pointerup', done, true);
+      d.removeEventListener('pointercancel', done, true);
       rg.classList.remove('ao-drag');
       const idx = Math.max(0, Math.min(2, Math.round((pct - 16.667) / 33.333)));
       rg.style.setProperty('--p', (16.667 + idx * 33.333) + '%');
@@ -405,9 +404,9 @@ if(!d.__aoDrag){
       if(inp) (inp.closest('label') || inp).click();
       setTimeout(() => { rg.style.removeProperty('--p'); rg.style.removeProperty('--mc'); }, 900);
     };
-    rg.addEventListener('pointermove', upd);
-    rg.addEventListener('pointerup', done);
-    rg.addEventListener('pointercancel', done);
+    d.addEventListener('pointermove', upd, true);
+    d.addEventListener('pointerup', done, true);
+    d.addEventListener('pointercancel', done, true);
     upd(e);
   }, true);
 }
@@ -1463,12 +1462,6 @@ def set_pending(text: str):
     st.session_state.pending = text
 
 
-def select_mode(mode: str):
-    """Pilih level lewat tombol popup; tetap bisa diubah setelah chat dimulai."""
-    if mode in MODES:
-        st.session_state["mode"] = mode
-
-
 def submit_draft():
     ss = st.session_state
     if ss.get("_ao_running"):
@@ -1564,12 +1557,6 @@ def render_composer():
                 st.markdown(f'<div class="ao-track t-{idx}"></div>', unsafe_allow_html=True)
                 with st.container(key="moderadio"):
                     st.radio("Mode", list(MODES), key="mode", horizontal=True, label_visibility="collapsed")
-                with st.container(key="modeactions"):
-                    mode_cols = st.columns(3)
-                    for col, mode_name in zip(mode_cols, MODES):
-                        label = f"✓ {mode_name}" if mode_name == mode else mode_name
-                        col.button(label, key=f"set_mode_{mode_name.lower()}",
-                                   on_click=select_mode, args=(mode_name,))
                 st.markdown(f'<div class="ao-mode-d m-{mode.lower()}"><b>{mode}</b> · {MODE_INFO[mode]}</div>',
                             unsafe_allow_html=True)
         c_mic.button("Suara", key="mic", icon=":material/mic:", disabled=True,
