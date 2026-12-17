@@ -82,8 +82,8 @@ header[data-testid="stHeader"]{background:transparent}
 .st-key-composer:focus-within{border-color:rgba(192,107,224,.7)}
 .st-key-composer [data-testid="stTextInput"]{position:relative}
 .st-key-composer [data-testid="stTextInput"]::before{content:"";position:absolute;left:0;top:.45rem;width:22px;height:22px;background:url("__SPARKLE__") no-repeat center/contain;z-index:2;pointer-events:none}
-.st-key-composer [data-baseweb="input"],.st-key-composer [data-baseweb="base-input"],.st-key-composer input{background:transparent!important;border:0!important;box-shadow:none!important}
-.st-key-composer input{padding:.55rem .2rem .55rem 2.3rem!important;font-size:.95rem;color:var(--text)!important;height:64px!important;outline:none!important}
+.st-key-composer [data-baseweb="input"],.st-key-composer [data-baseweb="base-input"],.st-key-composer [data-testid="stInput"]{background:transparent!important;background-color:transparent!important;border:0!important;box-shadow:none!important;outline:none!important;border-radius:0!important}
+.st-key-composer input{padding:.55rem .2rem .55rem 2.3rem!important;font-size:.95rem;color:var(--text)!important;height:52px!important;min-height:52px!important;outline:none!important;border:0!important;background:transparent!important;box-shadow:none!important}
 .st-key-composer input::placeholder{color:#7d7589}
 .st-key-composer [data-testid="stTextInput"] label{display:none}
 .st-key-composer,.st-key-composer [data-testid="stVerticalBlock"],.st-key-composer [data-testid="stTextInput"],.st-key-composer [data-baseweb="input"]{overflow:hidden!important;scrollbar-width:none!important;-ms-overflow-style:none!important}
@@ -218,7 +218,7 @@ EXTRA_CSS = """
 .st-key-composer [data-baseweb="textarea"],.st-key-composer [data-baseweb="textarea"] *,.st-key-composer [data-testid="stTextAreaRootElement"],.st-key-composer [data-testid="stTextAreaRootElement"] *{background:transparent!important;background-color:transparent!important;border:0!important;box-shadow:none!important;outline:none!important}
 .st-key-composer textarea{resize:none!important;caret-color:#c06be0}
 .st-key-composer [data-testid="stTextArea"] label{display:none}
-.st-key-composer [data-testid="stTextInput"]{margin:0;transform:translateY(44px)}
+.st-key-composer [data-testid="stTextInput"]{margin:0;transform:translateY(16px)}
 .st-key-composer [data-testid="stPopover"] button [data-testid="stIconMaterial"]:not(:first-child),.st-key-composer [data-testid="stPopover"] button svg:not(:first-child){display:none!important}
 /* popup umum */
 [data-testid="stPopoverBody"]{background:#150e1d!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:18px!important;box-shadow:0 18px 50px rgba(0,0,0,.55)!important;padding:.5rem!important}
