@@ -282,7 +282,7 @@ EXTRA_CSS = """
 [data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] .stMarkdown>*:nth-child(4){animation-delay:.24s}
 [data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] .stMarkdown>*:nth-child(n+5){animation-delay:.3s}
 /* popover, dialog, menu, dan tooltip tampil lembut, bukan mendadak */
-@keyframes aoPopupIn{from{opacity:0;filter:blur(5px);transform:translateY(7px) scale(.985)}to{opacity:1;filter:blur(0);transform:translateY(0) scale(1)}}
+@keyframes aoPopupIn{from{opacity:0;filter:blur(5px)}to{opacity:1;filter:blur(0)}}
 [data-baseweb="popover"],[role="dialog"],[data-testid="stTooltipContent"],[data-testid="stSelectboxVirtualDropdown"]{animation:aoPopupIn .24s cubic-bezier(.2,.8,.2,1) both;transform-origin:top center}
 @media (prefers-reduced-motion:reduce){[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] .stMarkdown p,[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] .stMarkdown h1,[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] .stMarkdown h2,[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] .stMarkdown h3,[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] .stMarkdown li,[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] [data-testid="stCodeBlock"],[data-baseweb="popover"],[role="dialog"],[data-testid="stTooltipContent"],[data-testid="stSelectboxVirtualDropdown"]{animation:none!important}}
 /* bola plasma */
@@ -330,7 +330,7 @@ MODE_INFO = {
 
 
 CSS_CHAT_MODE = """
-.st-key-composer{position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);width:min(740px,calc(100vw - 1.5rem));z-index:50;margin:0;background:rgba(18,12,25,.94)}
+.st-key-composer{position:fixed;bottom:1rem;left:0;right:0;margin-left:auto;margin-right:auto;width:min(740px,calc(100vw - 1.5rem));z-index:50;background:rgba(18,12,25,.94)}
 .block-container{padding-bottom:10rem}
 """
 
