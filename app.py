@@ -7,6 +7,7 @@ lewat URL publik Gradio (.gradio.live), lengkap dengan tool calling
 import base64
 import concurrent.futures as cf
 import html
+import hashlib
 import io
 import json
 import os
@@ -244,20 +245,21 @@ EXTRA_CSS = """
 [class*="st-key-up_"] [data-testid="stFileChipDeleteBtn"] button{display:flex!important;align-items:center;justify-content:center;width:20px!important;height:20px!important;min-height:20px!important;border-radius:50%!important;background:transparent!important;border:0!important;color:#d9cfe6!important;padding:0!important}
 .ao-attach-note{color:#8b8497;font-size:.7rem;padding:.35rem .8rem .2rem;border-top:1px solid rgba(255,255,255,.09);margin-top:.3rem}
 /* preview lampiran di atas kolom chat (di dalam kotak input) */
-.st-key-attprev{position:relative!important;flex-direction:row!important;align-items:center!important;gap:.45rem!important;flex-wrap:wrap!important;padding:0 1.55rem .35rem 0!important;margin:0 0 .3rem!important;border-bottom:1px solid rgba(255,255,255,.08)}
+.st-key-attprev{position:relative!important;flex-direction:row!important;align-items:flex-start!important;gap:.45rem!important;flex-wrap:wrap!important;padding:0!important;margin:-.25rem 0 .25rem!important;border-bottom:1px solid rgba(255,255,255,.08)}
 .st-key-attprev [data-testid="stElementContainer"]{width:auto!important;flex:0 0 auto!important}
-.ao-apv-row{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
+[class*="st-key-attcard_"]{position:relative!important;flex:0 0 auto!important;width:auto!important;gap:0!important;padding:0!important;margin:0!important;overflow:visible!important}
+[class*="st-key-attcard_"] [data-testid="stElementContainer"]:has(button){position:absolute!important;top:-6px!important;right:-6px!important;width:19px!important;z-index:8!important}
+[class*="st-key-remove_att_"] button{width:19px!important;height:19px!important;min-height:19px!important;padding:0!important;border-radius:50%!important;background:rgba(8,6,14,.88)!important;border:1px solid rgba(255,255,255,.24)!important;color:#ddd5e8!important;box-shadow:0 2px 8px rgba(0,0,0,.4)!important}
+[class*="st-key-remove_att_"] button p{display:none!important}
+[class*="st-key-remove_att_"] button:hover{color:#fff!important;border-color:#c06be0!important;background:rgba(192,107,224,.2)!important}
+.ao-apv-row{display:flex;flex-wrap:wrap;gap:.4rem;align-items:flex-start}
 .ao-apv{display:flex;align-items:center;gap:.45rem;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:.22rem .55rem .22rem .28rem;max-width:200px;animation:aoIn .22s both}
-.ao-apv-image{padding:0;width:92px;height:64px;overflow:hidden;border-radius:10px;background:rgba(255,255,255,.04)}
-.ao-apv-img{width:92px;height:64px;border-radius:9px;object-fit:cover;display:block}
-.st-key-attprev .st-key-clear_atts{position:absolute!important;top:0!important;right:0!important;width:20px!important;z-index:5!important}
+.ao-apv-image{padding:0;width:116px;height:82px;overflow:hidden;border-radius:11px;background:rgba(255,255,255,.04);box-shadow:0 5px 16px rgba(0,0,0,.22)}
+.ao-apv-img{width:112px;height:78px;border-radius:10px;object-fit:cover;display:block}
 .ao-apv-ic{width:40px;height:40px;border-radius:9px;background:rgba(192,107,224,.16);border:1px solid rgba(192,107,224,.35);display:flex;align-items:center;justify-content:center;font-size:.56rem;font-weight:600;color:#e6d6fb;letter-spacing:.03em}
 .ao-apv-meta{display:flex;flex-direction:column;min-width:0}
 .ao-apv-n{font-size:.72rem;color:#f2ecf9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px}
 .ao-apv-s{font-size:.63rem;color:#8d87a0}
-.st-key-clear_atts button{width:19px!important;height:19px!important;min-height:19px!important;padding:0!important;border-radius:50%!important;background:rgba(8,6,14,.82)!important;border:1px solid rgba(255,255,255,.22)!important;color:#d0c8d9!important;box-shadow:0 2px 8px rgba(0,0,0,.35)!important}
-.st-key-clear_atts button p{display:none!important}
-.st-key-clear_atts button:hover{color:#fff!important;border-color:#c06be0!important;background:rgba(192,107,224,.16)!important}
 /* popup mode otak: geser otak untuk pindah level */
 .ao-mode-d{font-size:.7rem;color:#b9b1c6;line-height:1.35;margin-top:.25rem;text-align:center}
 .ao-mode-d b{color:var(--c);font-weight:650}
@@ -358,22 +360,28 @@ function bind(){
 bind();
 new MutationObserver(bind).observe(d.body, {childList:true, subtree:true});
 
-// Delegasi di document tetap aktif ketika Streamlit mengganti textarea setelah chat dimulai.
+// Delegasi di document tetap aktif saat Streamlit mengganti textarea setelah chat dimulai.
 if(!d.__aoEnterBound){
   d.__aoEnterBound = true;
   d.addEventListener('keydown', e => {
     const ta = e.target;
     if(!ta || !ta.matches || !ta.matches('.st-key-composer textarea')) return;
     if((e.key !== 'Enter' && e.keyCode !== 13) || e.shiftKey || e.isComposing) return;
-    e.preventDefault();
     const app = d.querySelector('.stApp');
     const state = app ? app.getAttribute('data-test-script-state') : '';
-    if(state === 'running' || state === 'stopRequested' || state === 'rerunRequested') return;
+    if(state === 'running' || state === 'stopRequested' || state === 'rerunRequested'){
+      e.preventDefault();
+      return;
+    }
+    const send = d.querySelector('.st-key-send button');
+    if(!send || send.disabled) return;
+    e.preventDefault();
     ta.blur();
+    // Streamlit menyimpan perubahan textarea saat blur; klik setelah flush widget state.
     setTimeout(() => {
-      const send = d.querySelector('.st-key-send button');
-      if(send && !send.disabled) send.click();
-    }, 120);
+      const currentSend = d.querySelector('.st-key-send button');
+      if(currentSend && !currentSend.disabled) currentSend.click();
+    }, 140);
   }, true);
 }
 
@@ -466,6 +474,7 @@ def init_state():
         ss["_mode_slider_v2"] = True
     ss.setdefault("files", {})
     ss.setdefault("sent_ids", set())
+    ss.setdefault("removed_uploads", set())
     ss.setdefault("uploader_key", 0)
     ss.setdefault("simulate", True)
     ss.setdefault("client", None)
@@ -1402,12 +1411,24 @@ def reset_chat():
     ss = st.session_state
     ss.messages, ss.files, ss.sent_ids = [], {}, set()
     ss.pending_files = []
+    ss.removed_uploads = set()
     ss.uploader_key += 1
     ss["_ao_running"] = False
 
 
-def _current_uploads() -> list:
-    """Ambil file yang sedang menempel di tray lampiran komposer."""
+def _upload_uid(f) -> str:
+    """ID stabil per lampiran untuk tombol hapus individual."""
+    name = getattr(f, "name", "")
+    file_id = getattr(f, "file_id", None)
+    if file_id:
+        raw = name.encode("utf-8", "replace") + b"\\0" + str(file_id).encode()
+    else:
+        data = f.getvalue() if hasattr(f, "getvalue") else b""
+        raw = name.encode("utf-8", "replace") + b"\\0" + data
+    return hashlib.sha1(raw).hexdigest()[:16]
+
+
+def _raw_uploads() -> list:
     ss = st.session_state
     out = []
     for k in (f"up_img_{ss.uploader_key}", f"up_file_{ss.uploader_key}"):
@@ -1420,16 +1441,28 @@ def _current_uploads() -> list:
     return out
 
 
+def _current_uploads() -> list:
+    """Lampiran tray yang belum dihapus pengguna."""
+    ss = st.session_state
+    removed = ss.get("removed_uploads", set())
+    return [f for f in _raw_uploads() if _upload_uid(f) not in removed]
+
+
+def remove_upload(uid: str):
+    """Tandai satu lampiran untuk dihapus tanpa mengosongkan file lain."""
+    removed = set(st.session_state.get("removed_uploads", set()))
+    removed.add(uid)
+    st.session_state.removed_uploads = removed
+
+
 def _take_uploads():
-    """Pindahkan file tray ke `pending_files` lalu kosongkan tray (file masuk gelembung chat)."""
+    """Pindahkan lampiran tersisa ke pending_files lalu kosongkan tray."""
     ss = st.session_state
     pending = _current_uploads()
-    if not pending:
-        ss.pending_files = []
-        return
     ss.pending_files = [{"name": f.name, "size": getattr(f, "size", 0),
                          "data": f.getvalue()} for f in pending]
     ss.uploader_key += 1
+    ss.removed_uploads = set()
 
 
 def set_pending(text: str):
@@ -1454,18 +1487,11 @@ def submit_draft():
     ss.draft = ""
 
 
-def clear_uploads():
-    """Kosongkan tray lampiran (tombol X di preview)."""
-    ss = st.session_state
-    ss.pending_files = []
-    ss.uploader_key += 1
-
-
 def _thumb_uri(data: bytes) -> str:
     """Thumbnail data-URI untuk preview gambar di atas kolom chat."""
     try:
         img = Image.open(io.BytesIO(data)).convert("RGB")
-        img.thumbnail((96, 96))
+        img.thumbnail((180, 126))
         buf = io.BytesIO()
         img.save(buf, "JPEG", quality=78)
         return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
@@ -1502,10 +1528,14 @@ def render_composer():
     with st.container(key="composer"):
         tray = _current_uploads()
         if tray:
-            with st.container(key="attprev", horizontal=True, vertical_alignment="center"):
-                st.markdown(attachment_preview(tray), unsafe_allow_html=True)
-                st.button("Hapus lampiran", key="clear_atts", icon=":material/close:",
-                          on_click=clear_uploads, help="Hapus semua lampiran")
+            with st.container(key="attprev", horizontal=True, vertical_alignment="top"):
+                for i, f in enumerate(tray):
+                    uid = _upload_uid(f)
+                    with st.container(key=f"attcard_{uid}_{i}"):
+                        st.markdown(attachment_preview([f]), unsafe_allow_html=True)
+                        st.button("Hapus lampiran", key=f"remove_att_{uid}_{i}",
+                                  icon=":material/close:", on_click=remove_upload, args=(uid,),
+                                  help="Hapus lampiran ini")
         st.text_area("Pesan", key="draft", placeholder="Tanya apa saja...", height=68,
                      label_visibility="collapsed")
         c_att, c_set, _sp, c_opt, c_mic, c_send = st.columns(6, vertical_alignment="center")
