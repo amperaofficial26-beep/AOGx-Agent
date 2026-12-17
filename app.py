@@ -218,7 +218,7 @@ EXTRA_CSS = """
 .st-key-composer [data-testid="stPopover"] button [data-testid="stIconMaterial"]:not(:first-child),.st-key-composer [data-testid="stPopover"] button svg:not(:first-child){display:none!important}
 /* popup umum */
 [data-testid="stPopoverBody"]{background:#150e1d!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:18px!important;box-shadow:0 18px 50px rgba(0,0,0,.55)!important;padding:.5rem!important}
-[data-testid="stPopoverBody"]:has(.st-key-modebox){width:min(360px,90vw)!important;min-width:0!important;max-height:none!important;overflow:visible!important;padding:.75rem!important}
+[data-testid="stPopoverBody"]:has(.st-key-modebox){width:min(340px,90vw)!important;min-width:0!important;max-height:none!important;overflow:visible!important;padding:.65rem!important}
 /* popup lampiran (Lampirkan) */
 [data-testid="stPopoverBody"]:has([class*="st-key-up_"]){width:min(260px,92vw)!important;max-height:none!important;overflow:visible!important;padding:.35rem!important}
 [data-testid="stPopoverBody"]:has([class*="st-key-up_"]) [data-testid="stVerticalBlock"]{gap:.1rem!important}
@@ -257,24 +257,26 @@ EXTRA_CSS = """
 .st-key-clear_atts button p{display:none!important}
 .st-key-clear_atts button:hover{color:#fff!important;border-color:#c06be0!important;background:rgba(192,107,224,.16)!important}
 /* popup mode otak: geser otak untuk pindah level */
-.ao-mode-d{font-size:.72rem;color:#b9b1c6;line-height:1.4;margin-top:.35rem;text-align:center}
-.ao-mode-d b{color:var(--c);font-weight:600}
+.ao-mode-d{font-size:.7rem;color:#b9b1c6;line-height:1.35;margin-top:.25rem;text-align:center}
+.ao-mode-d b{color:var(--c);font-weight:650}
 .ao-mode-d.m-low{--c:#4fd1ff}.ao-mode-d.m-medium{--c:#a66bff}.ao-mode-d.m-max{--c:#ff4fa8}
-.ao-ai-visual{--mode-glow:#4fd1ff;position:relative;padding:0 0 .15rem;text-align:center}
-.ao-ai-visual.m-medium{--mode-glow:#a66bff}.ao-ai-visual.m-max{--mode-glow:#ff4fa8}
-.ao-ai-head{display:flex;align-items:center;justify-content:center;gap:.4rem;color:#f5f2ff;font-size:1.02rem;font-weight:700;letter-spacing:.02em;text-shadow:0 0 14px var(--mode-glow);margin:0 0 .05rem}
-.ao-ai-spark{font-size:1.25rem;line-height:1;color:#93a6ff;text-shadow:0 0 10px #7c5cff,0 0 20px #b452ff}
-.ao-ai-sub{font-size:.68rem;line-height:1.3;color:#b9b2d0;margin:0 auto .45rem;max-width:100%}
-.ao-ai-row{display:flex;align-items:center;gap:.3rem;height:42px}
-.ao-ai-end{flex:none;display:flex;align-items:center;justify-content:center;width:46px;height:32px;border-radius:999px;color:#fff;font-size:.64rem;font-weight:800;letter-spacing:.04em;text-shadow:0 0 8px currentColor;background:rgba(6,8,28,.88);border:1px solid color-mix(in srgb,var(--mode-glow) 72%,transparent);box-shadow:0 0 9px color-mix(in srgb,var(--mode-glow) 60%,transparent)}
-.ao-ai-end.low{--mode-glow:#4fd1ff;color:#72d9ff}.ao-ai-end.high{--mode-glow:#ee4dff;color:#f37cff}
-.ao-ai-rail{position:relative;flex:1;height:34px;border-radius:999px;background:linear-gradient(180deg,#0d1028,#10102b);border:1px solid rgba(175,157,255,.55);box-shadow:0 0 12px rgba(108,91,255,.25),inset 0 0 8px rgba(62,58,130,.45)}
-.ao-ai-rail::before{content:"";position:absolute;left:0;right:0;top:50%;height:14px;transform:translateY(-50%);border-radius:999px;background:linear-gradient(90deg,#16cfff,#6651ff 50%,#f528e8);box-shadow:0 0 14px rgba(116,73,255,.55)}
-.ao-ai-fill{position:absolute;z-index:1;left:0;top:50%;height:14px;transform:translateY(-50%);border-radius:999px 0 0 999px;background:linear-gradient(90deg,#18cfff,#6357ff 70%,#b33dff);box-shadow:0 0 12px rgba(43,183,255,.55);transition:width .35s ease}
-.ao-ai-ticks{position:absolute;z-index:2;left:7%;right:7%;bottom:-8px;display:flex;justify-content:space-between;pointer-events:none}
-.ao-ai-ticks i{width:2px;height:9px;background:rgba(186,151,255,.62)}
-.ao-ai-knob{position:absolute;z-index:3;top:50%;width:34px;height:34px;transform:translate(-50%,-50%);border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:1.3rem;line-height:1;background:radial-gradient(circle at 40% 32%,#fff 0,#c7c4ff 16%,#563bff 51%,#100c45 76%);border:2px solid rgba(225,225,255,.95);box-shadow:0 0 0 3px rgba(94,113,255,.4),0 0 16px 5px var(--mode-glow);text-shadow:0 0 9px #fff;transition:left .3s cubic-bezier(.2,.8,.2,1)}
-.st-key-mode_slider{position:relative!important;z-index:5!important;height:34px!important;margin-top:-60px!important;margin-bottom:60px!important;opacity:0!important;overflow:hidden!important;cursor:ew-resize!important}
+.ao-mode-control{--mode-accent:#4fd1ff;position:relative;padding:.75rem .8rem .4rem;border:1px solid rgba(166,153,255,.2);border-radius:16px;background:radial-gradient(ellipse at 50% 115%,rgba(92,70,190,.18),transparent 65%),linear-gradient(145deg,rgba(30,24,48,.94),rgba(13,11,25,.97));box-shadow:inset 0 1px rgba(255,255,255,.06),0 12px 28px rgba(0,0,0,.28)}
+.ao-mode-control.m-medium{--mode-accent:#a66bff}.ao-mode-control.m-max{--mode-accent:#ff4fa8}
+.ao-mode-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
+.ao-mode-brand{display:flex;align-items:center;gap:.5rem;min-width:0}
+.ao-mode-mark{width:27px;height:27px;display:grid;place-items:center;flex:none;border-radius:9px;color:#d8ccff;font-size:1.15rem;background:linear-gradient(145deg,rgba(116,91,255,.28),rgba(50,38,94,.36));border:1px solid rgba(173,154,255,.25);box-shadow:0 0 14px rgba(119,91,255,.18)}
+.ao-mode-title{font-size:.78rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:#f4f0ff}
+.ao-mode-caption{font-size:.56rem;color:#8e87a4;letter-spacing:.12em;text-transform:uppercase;margin-top:.08rem}
+.ao-mode-current{flex:none;padding:.2rem .5rem;border-radius:999px;color:var(--mode-accent);font-size:.57rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;background:color-mix(in srgb,var(--mode-accent) 12%,transparent);border:1px solid color-mix(in srgb,var(--mode-accent) 35%,transparent)}
+.ao-spectrum{position:relative;margin:.8rem .15rem .45rem;height:38px}
+.ao-spectrum-rail{position:absolute;left:0;right:0;top:50%;height:7px;transform:translateY(-50%);border-radius:99px;background:linear-gradient(90deg,#35d8ff 0%,#6275ff 48%,#b34dff 72%,#ff5ac8 100%);box-shadow:0 0 14px rgba(102,91,255,.26)}
+.ao-spectrum-progress{position:absolute;left:0;top:50%;height:7px;width:var(--progress);transform:translateY(-50%);border-radius:99px;background:linear-gradient(90deg,#a9f3ff,var(--mode-accent));box-shadow:0 0 13px color-mix(in srgb,var(--mode-accent) 72%,transparent);transition:width .32s cubic-bezier(.2,.8,.2,1)}
+.ao-spectrum-dot{position:absolute;z-index:1;top:50%;width:8px;height:8px;border-radius:50%;transform:translate(-50%,-50%);background:#281e3a;border:1px solid rgba(235,224,255,.65);box-shadow:0 0 5px rgba(255,255,255,.14)}
+.ao-spectrum-dot.p0{left:0}.ao-spectrum-dot.p1{left:50%}.ao-spectrum-dot.p2{left:100%}
+.ao-spectrum-thumb{position:absolute;z-index:2;top:50%;left:var(--progress);width:30px;height:30px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 28%,#fff 0,#c8d5ff 18%,var(--mode-accent) 53%,#17102c 100%);border:2px solid rgba(239,236,255,.92);box-shadow:0 0 0 3px rgba(19,14,35,.94),0 0 17px color-mix(in srgb,var(--mode-accent) 75%,transparent);transition:left .32s cubic-bezier(.2,.8,.2,1),box-shadow .25s ease}
+.ao-spectrum-thumb::after{content:"";position:absolute;inset:0;background:url("__BRAIN__") center/17px no-repeat;filter:brightness(0) invert(1);opacity:.95}
+.ao-spectrum-labels{display:flex;justify-content:space-between;margin:0 .05rem;color:#78718e;font-size:.53rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.st-key-mode_slider{position:absolute!important;z-index:5!important;top:52px!important;left:0!important;right:0!important;height:34px!important;margin:0!important;opacity:0!important;overflow:hidden!important;cursor:ew-resize!important}
 .st-key-mode_slider [data-testid="stSlider"]{height:34px!important;padding:0!important;cursor:ew-resize!important}
 .st-key-modecontrol{position:relative}
 /* jawaban AO muncul bertahap dengan efek fade + blur */
@@ -1530,16 +1532,18 @@ def render_composer():
                 pos = idx * 50
                 with st.container(key="modecontrol"):
                     st.markdown(
-                        f'<div class="ao-ai-visual m-{mode.lower()}">'
-                        '<div class="ao-ai-head"><span class="ao-ai-spark">✦</span>AI Mode</div>'
-                        '<div class="ao-ai-sub">Atur tingkat kecerdasan AI sesuai kebutuhan Anda</div>'
-                        '<div class="ao-ai-row"><span class="ao-ai-end low">LOW</span>'
-                        '<div class="ao-ai-rail">'
-                        f'<div class="ao-ai-fill" style="width:{pos}%"></div>'
-                        f'<span class="ao-ai-knob" style="left:{pos}%">✦</span>'
-                        '<div class="ao-ai-ticks"><i></i><i></i><i></i><i></i><i></i></div>'
-                        '</div><span class="ao-ai-end high">HIGH</span></div></div>',
-                        unsafe_allow_html=True)
+                        f'<div class="ao-mode-control m-{mode.lower()}" style="--progress:{pos}%">'
+                        '<div class="ao-mode-head"><div class="ao-mode-brand">'
+                        '<span class="ao-mode-mark">✦</span><div><div class="ao-mode-title">AO · AI MODE</div>'
+                        '<div class="ao-mode-caption">Adaptive response profile</div></div></div>'
+                        f'<span class="ao-mode-current">{mode}</span></div>'
+                        '<div class="ao-spectrum"><div class="ao-spectrum-rail"></div>'
+                        '<div class="ao-spectrum-progress"></div>'
+                        '<i class="ao-spectrum-dot p0"></i><i class="ao-spectrum-dot p1"></i>'
+                        '<i class="ao-spectrum-dot p2"></i>'
+                        '<span class="ao-spectrum-thumb"></span></div>'
+                        '<div class="ao-spectrum-labels"><span>Low</span><span>Balanced</span><span>Max</span></div>'
+                        '</div>', unsafe_allow_html=True)
                     st.slider("Mode", min_value=0, max_value=2, step=1, key="mode_slider",
                               on_change=sync_mode_from_slider, label_visibility="collapsed")
                 st.markdown(f'<div class="ao-mode-d m-{mode.lower()}"><b>{mode}</b> · {MODE_INFO[mode]}</div>',
