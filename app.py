@@ -84,7 +84,8 @@ header[data-testid="stHeader"]{background:transparent}
 .st-key-composer [data-testid="stTextArea"]::before{content:"";position:absolute;left:0;top:.45rem;width:22px;height:22px;background:url("__SPARKLE__") no-repeat center/contain;z-index:2;pointer-events:none}
 .st-key-composer [data-baseweb="textarea"],.st-key-composer [data-baseweb="base-input"],.st-key-composer textarea{background:transparent!important;border:0!important;box-shadow:none!important}
 .st-key-composer textarea{padding:.55rem .2rem .55rem 2.3rem!important;font-size:.95rem;color:var(--text)!important;min-height:64px;overflow-y:hidden!important;scrollbar-width:none!important}
-.st-key-composer textarea::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+.st-key-composer textarea::-webkit-scrollbar,.st-key-composer textarea::-webkit-scrollbar-button,.st-key-composer textarea::-webkit-scrollbar-thumb,.st-key-composer textarea::-webkit-scrollbar-track{display:none!important;width:0!important;height:0!important;background:transparent!important}
+.st-key-composer textarea{overflow:hidden!important;scrollbar-color:transparent transparent!important;scrollbar-width:none!important}
 .st-key-composer,.st-key-composer [data-testid="stVerticalBlock"],.st-key-composer [data-testid="stTextArea"],.st-key-composer [data-baseweb="textarea"],.st-key-composer textarea{overflow-y:hidden!important;scrollbar-width:none!important;-ms-overflow-style:none!important}
 .st-key-composer::-webkit-scrollbar,.st-key-composer *::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
 .st-key-composer textarea::placeholder{color:#7d7589}
@@ -362,8 +363,17 @@ function bind(){
       // Hindari scrollbar internal textarea: tingginya mengikuti isi, dibatasi ruang
       // yang tersedia di viewport, dan overflow tetap dipotong tanpa scrollbar.
       const maxHeight = Math.max(86, Math.floor(d.documentElement.clientHeight - 220));
+      ta.style.setProperty('overflow', 'hidden', 'important');
       ta.style.setProperty('overflow-y', 'hidden', 'important');
       ta.style.setProperty('scrollbar-width', 'none', 'important');
+      ta.style.setProperty('scrollbar-color', 'transparent transparent', 'important');
+      // Streamlit/BaseWeb can recreate the textarea wrapper with its own scrolling.
+      const wrapper = ta.closest('[data-baseweb="textarea"]');
+      if(wrapper){
+        wrapper.style.setProperty('overflow', 'hidden', 'important');
+        wrapper.style.setProperty('scrollbar-width', 'none', 'important');
+        wrapper.style.setProperty('scrollbar-color', 'transparent transparent', 'important');
+      }
       ta.style.height = 'auto';
       ta.style.height = Math.min(maxHeight, Math.max(86, ta.scrollHeight)) + 'px';
     };
