@@ -359,8 +359,12 @@ function bind(){
   if(ta && !ta.dataset.aoAutoGrow){
     ta.dataset.aoAutoGrow = '1';
     const resize = () => {
+      // Hindari scrollbar internal textarea: tingginya mengikuti isi, dibatasi ruang
+      // yang tersedia di viewport, dan overflow tetap dipotong tanpa scrollbar.
+      const maxHeight = Math.max(86, Math.floor(d.documentElement.clientHeight - 220));
+      ta.style.setProperty('overflow-y', 'hidden', 'important');
+      ta.style.setProperty('scrollbar-width', 'none', 'important');
       ta.style.height = 'auto';
-      const maxHeight = Math.max(86, Math.min(360, Math.floor(d.documentElement.clientHeight * .45)));
       ta.style.height = Math.min(maxHeight, Math.max(86, ta.scrollHeight)) + 'px';
     };
     ta.addEventListener('input', resize);
