@@ -257,18 +257,14 @@ EXTRA_CSS = """
 .st-key-clear_atts button p{display:none!important}
 .st-key-clear_atts button:hover{color:#fff!important;border-color:#c06be0!important;background:rgba(192,107,224,.16)!important}
 /* popup mode otak: geser otak untuk pindah level */
-@property --p{syntax:'<percentage>';inherits:true;initial-value:16.667%}
-@property --mc{syntax:'<color>';inherits:true;initial-value:#4fd1ff}
-.st-key-moderadio{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important;margin:0!important;padding:0!important}
 .ao-mode-d{font-size:.8rem;color:#b9b1c6;line-height:1.5;margin-top:.55rem;text-align:center}
 .ao-mode-d b{color:var(--c);font-weight:600}
 .ao-mode-d.m-low{--c:#4fd1ff}.ao-mode-d.m-medium{--c:#a66bff}.ao-mode-d.m-max{--c:#ff4fa8}
-.ao-track{position:relative;height:44px;width:100%;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;--p:16.667%;--mc:#4fd1ff;--d1:var(--mc);--d2:rgba(255,255,255,.2);--d3:rgba(255,255,255,.2);transition:--p .6s cubic-bezier(.65,0,.25,1),--mc .6s ease}
-.ao-track.t-1{--p:50%;--mc:#a66bff;--d2:var(--mc)}
-.ao-track.t-2{--p:83.333%;--mc:#ff4fa8;--d2:var(--mc);--d3:var(--mc)}
-.ao-track.ao-drag{transition:none!important;cursor:grabbing}
-.ao-track::before{content:"";position:absolute;top:16px;left:calc(16.667% - 6px);right:calc(16.667% - 6px);height:12px;padding:0 6px;box-sizing:border-box;background:radial-gradient(circle,var(--d1) 0 4.5px,transparent 5px) 0 50%/12px 12px no-repeat,radial-gradient(circle,var(--d2) 0 4.5px,transparent 5px) 50% 50%/12px 12px no-repeat,radial-gradient(circle,var(--d3) 0 4.5px,transparent 5px) 100% 50%/12px 12px no-repeat,linear-gradient(rgba(255,255,255,.1),rgba(255,255,255,.1)) 0 50%/100% 4px no-repeat,linear-gradient(90deg,#4fd1ff,var(--mc)) 0 50%/calc((var(--p) - 16.667%) * 1.5) 8px no-repeat;background-origin:border-box,border-box,border-box,content-box,content-box;background-clip:border-box}
-.ao-track::after{content:"";position:absolute;top:4px;left:var(--p);width:36px;height:36px;transform:translateX(-50%);border-radius:50%;pointer-events:none;z-index:3;background:url("__BRAIN__") center/20px no-repeat,radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--mc) 70%,#fff) 0%,var(--mc) 55%,color-mix(in srgb,var(--mc) 55%,#000) 100%);box-shadow:0 0 0 4px #150e1d,0 0 22px 2px var(--mc)}
+.st-key-modecontrol [data-testid="stSlider"]{padding:.45rem .1rem 0}
+.st-key-modecontrol [data-testid="stSlider"] [role="slider"]{--mode-color:#4fd1ff;width:36px!important;height:36px!important;border-radius:50%!important;border:4px solid #150e1d!important;background:url("__BRAIN__") center/20px no-repeat,radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--mode-color) 70%,#fff),var(--mode-color) 58%,color-mix(in srgb,var(--mode-color) 55%,#000))!important;box-shadow:0 0 22px 2px var(--mode-color)!important;outline:0!important}
+.st-key-modecontrol [data-testid="stSlider"] [role="slider"][aria-valuenow="1"]{--mode-color:#a66bff}
+.st-key-modecontrol [data-testid="stSlider"] [role="slider"][aria-valuenow="2"]{--mode-color:#ff4fa8}
+.st-key-modecontrol [data-testid="stSlider"] [role="slider"]:focus{box-shadow:0 0 0 4px #150e1d,0 0 24px 3px var(--mode-color)!important}
 /* jawaban AO muncul bertahap dengan efek fade + blur */
 @keyframes aoLineReveal{from{opacity:0;filter:blur(8px);transform:translateY(7px)}to{opacity:1;filter:blur(0);transform:translateY(0)}}
 [data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] .stMarkdown p,
@@ -336,13 +332,6 @@ CSS_CHAT_MODE = """
 
 ENTER_JS = """<script>
 const d = window.parent.document;
-const COLORS = ['#4fd1ff', '#a66bff', '#ff4fa8'];
-const RGB = [[79,209,255],[166,107,255],[255,79,168]];
-function colorAt(t){
-  const x = Math.max(0, Math.min(1, t)) * 2, i = Math.min(1, Math.floor(x)), f = x - i;
-  const c = RGB[i].map((v, k) => Math.round(v + (RGB[i+1][k] - v) * f));
-  return 'rgb(' + c.join(',') + ')';
-}
 function bind(){
   d.querySelectorAll('.st-key-composer [data-testid="stPopover"] button *').forEach(n => {
     if(!n.children.length && /^(expand_more|expand_less|keyboard_arrow_down|keyboard_arrow_up)$/.test(n.textContent.trim())) n.style.display = 'none';
@@ -375,41 +364,6 @@ function bind(){
 bind();
 new MutationObserver(bind).observe(d.body, {childList:true, subtree:true});
 
-if(!d.__aoDrag){
-  d.__aoDrag = true;
-  d.addEventListener('pointerdown', e => {
-    const rg = e.target.closest && e.target.closest('.ao-track');
-    if(!rg || e.button !== 0) return;
-    e.preventDefault();
-    const r = rg.getBoundingClientRect();
-    const pointerId = e.pointerId;
-    let pct = Math.max(16.667, Math.min(83.333, (e.clientX - r.left) / r.width * 100));
-    rg.classList.add('ao-drag');
-    const upd = ev => {
-      if(ev.pointerId !== pointerId) return;
-      pct = Math.max(16.667, Math.min(83.333, (ev.clientX - r.left) / r.width * 100));
-      rg.style.setProperty('--p', pct + '%');
-      rg.style.setProperty('--mc', colorAt((pct - 16.667) / 66.667));
-    };
-    const done = ev => {
-      if(ev.pointerId !== pointerId) return;
-      d.removeEventListener('pointermove', upd, true);
-      d.removeEventListener('pointerup', done, true);
-      d.removeEventListener('pointercancel', done, true);
-      rg.classList.remove('ao-drag');
-      const idx = Math.max(0, Math.min(2, Math.round((pct - 16.667) / 33.333)));
-      rg.style.setProperty('--p', (16.667 + idx * 33.333) + '%');
-      rg.style.setProperty('--mc', COLORS[idx]);
-      const inp = d.querySelectorAll('.st-key-moderadio input[type="radio"]')[idx];
-      if(inp) (inp.closest('label') || inp).click();
-      setTimeout(() => { rg.style.removeProperty('--p'); rg.style.removeProperty('--mc'); }, 900);
-    };
-    d.addEventListener('pointermove', upd, true);
-    d.addEventListener('pointerup', done, true);
-    d.addEventListener('pointercancel', done, true);
-    upd(e);
-  }, true);
-}
 </script>"""
 
 
@@ -494,6 +448,7 @@ def init_state():
     ss = st.session_state
     ss.setdefault("messages", [])
     ss.setdefault("mode", "Low")
+    ss.setdefault("mode_slider", list(MODES).index(ss["mode"]))
     ss.setdefault("files", {})
     ss.setdefault("sent_ids", set())
     ss.setdefault("uploader_key", 0)
@@ -505,6 +460,12 @@ def init_state():
     ss.setdefault("_ao_start", 0.0)
     if "colab_url" not in ss:
         ss["colab_url"] = _secret_url()
+
+
+def sync_mode_from_slider():
+    """Sinkronkan nilai slider native Streamlit ke mode model."""
+    idx = max(0, min(2, int(st.session_state.get("mode_slider", 0))))
+    st.session_state["mode"] = list(MODES)[idx]
 
 
 # --------------------------------------------------------------------------- #
@@ -1552,11 +1513,10 @@ def render_composer():
                     st.error(str(exc))
         with c_opt.popover("Opsi", icon=":material/neurology:", help="Mode otak: geser otak untuk mengganti level"):
             with st.container(key="modebox"):
+                with st.container(key="modecontrol"):
+                    st.slider("Mode", min_value=0, max_value=2, step=1, key="mode_slider",
+                              on_change=sync_mode_from_slider, label_visibility="collapsed")
                 mode = ss.get("mode", "Low")
-                idx = list(MODES).index(mode)
-                st.markdown(f'<div class="ao-track t-{idx}"></div>', unsafe_allow_html=True)
-                with st.container(key="moderadio"):
-                    st.radio("Mode", list(MODES), key="mode", horizontal=True, label_visibility="collapsed")
                 st.markdown(f'<div class="ao-mode-d m-{mode.lower()}"><b>{mode}</b> · {MODE_INFO[mode]}</div>',
                             unsafe_allow_html=True)
         c_mic.button("Suara", key="mic", icon=":material/mic:", disabled=True,
