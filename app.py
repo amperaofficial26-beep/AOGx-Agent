@@ -4,11 +4,13 @@ Satu halaman chat Streamlit yang terhubung ke model AO_Qwen3VL_Agent_v1 di Googl
 lewat URL publik Gradio (.gradio.live), lengkap dengan tool calling
 (web_search, read_url, edit_file).
 """
+import base64
 import concurrent.futures as cf
 import html
 import io
 import json
 import os
+import random
 import re
 import tempfile
 import time
@@ -48,6 +50,10 @@ CARDS = [
     ("file", ICON_FILE, "Analisis", "Analisis File", "Baca, rangkum, dan edit gambar, PDF, atau file kode."),
 ]
 
+_CHECK = "✓"
+_SVG_SPIN = ('<svg class="ao-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" '
+             'stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9" /></svg>')
+
 SPARKLE = ("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24'%3E"
            "%3Cpath fill='%23c77be6' d='M12 1.5c.6 5.6 4.9 9.9 10.5 10.5-5.6.6-9.9 4.9-10.5 10.5C11.4 16.9 7.1 12.6 1.5 12 7.1 11.4 11.4 7.1 12 1.5z'/%3E%3C/svg%3E")
 
@@ -79,10 +85,9 @@ header[data-testid="stHeader"]{background:transparent}
 .st-key-composer textarea{padding:.4rem .2rem .4rem 2.3rem!important;font-size:.95rem;color:var(--text)!important;min-height:64px}
 .st-key-composer textarea::placeholder{color:#7d7589}
 .st-key-composer [data-testid="InputInstructions"]{display:none}
-.st-key-composer [data-testid="stHorizontalBlock"]{flex-wrap:nowrap!important;align-items:center;gap:.15rem}
-.st-key-composer [data-testid="stColumn"],.st-key-composer [data-testid="column"]{flex:0 0 auto!important;width:auto!important;min-width:0!important;position:relative}
-.st-key-composer [data-testid="stHorizontalBlock"]>div:nth-child(4){flex:1 1 auto!important}
-.st-key-composer [data-testid="stHorizontalBlock"]>div:nth-child(2)::before,.st-key-composer [data-testid="stHorizontalBlock"]>div:nth-child(3)::before{content:"";position:absolute;left:0;top:50%;height:16px;width:1px;margin-top:-8px;background:rgba(255,255,255,.16)}
+.st-key-composer [data-testid="stHorizontalBlock"]:not(.st-key-attprev){flex-wrap:nowrap!important;align-items:center;gap:.15rem}
+.st-key-composer [data-testid="stHorizontalBlock"]:not(.st-key-attprev) [data-testid="stColumn"],.st-key-composer [data-testid="stHorizontalBlock"]:not(.st-key-attprev) [data-testid="column"]{flex:0 0 auto!important;width:auto!important;min-width:0!important;position:relative}
+.st-key-composer [data-testid="stHorizontalBlock"]:not(.st-key-attprev)>div:nth-child(3){flex:1 1 auto!important}
 .st-key-composer [data-testid="stPopover"] button{background:transparent;border:0;color:#d4ccdd;font-size:.75rem;padding:.3rem .55rem;min-height:0;gap:.35rem;box-shadow:none}
 .st-key-composer [data-testid="stPopover"] button:hover{color:#fff;background:rgba(255,255,255,.06)}
 .st-key-composer [data-testid="stPopover"] button p{font-size:.75rem}
@@ -91,9 +96,20 @@ header[data-testid="stHeader"]{background:transparent}
 .st-key-mic button,.st-key-send button{width:34px;height:34px;min-height:34px;border-radius:50%!important;padding:0!important;display:flex;align-items:center;justify-content:center}
 .st-key-mic button p,.st-key-send button p{display:none}
 .st-key-mic button{background:#26222d;border:0;color:#d9d2e2}
-.st-key-send button{background:linear-gradient(180deg,#b13fdc,#7d22b8);border:0;color:#fff;box-shadow:0 4px 16px rgba(160,60,210,.45)}
+.st-key-send button{background:linear-gradient(180deg,#b13fdc,#7d22b8);border:0;color:#fff;box-shadow:0 4px 16px rgba(160,60,210,.45);position:relative;transition:background .25s ease,box-shadow .25s ease,transform .18s ease}
 .st-key-send button:hover{filter:brightness(1.12);transform:none;background:linear-gradient(180deg,#bd4de6,#8a2cc6);color:#fff}
 .st-key-mic,.st-key-send{display:flex;justify-content:flex-end}
+/* tombol kirim (pesawat kertas) <-> tombol stop (segitiga) saat loading: morph mulus.
+   Streamlit memasang data-test-script-state="running" di .stApp selama script berjalan,
+   jadi transformasi terjadi otomatis tanpa render ulang. */
+.st-key-send button{isolation:isolate;overflow:visible}
+.st-key-send button [data-testid="stIconMaterial"],.st-key-send button svg{transition:opacity .18s ease,transform .3s cubic-bezier(.3,.9,.3,1.2)}
+.st-key-send button::after{content:"";position:absolute;left:50%;top:50%;width:12px;height:12px;background:#fff;clip-path:polygon(12% 0,12% 100%,100% 50%);opacity:0;transform:translate(-50%,-50%) rotate(90deg) scale(.2);transition:opacity .18s ease,transform .32s cubic-bezier(.3,.9,.3,1.25);z-index:1;pointer-events:none}
+.stApp[data-test-script-state="running"] .st-key-send button [data-testid="stIconMaterial"],.stApp[data-test-script-state="running"] .st-key-send button svg,.stApp[data-test-script-state="rerunRequested"] .st-key-send button [data-testid="stIconMaterial"],.stApp[data-test-script-state="rerunRequested"] .st-key-send button svg,.stApp[data-test-script-state="stopRequested"] .st-key-send button [data-testid="stIconMaterial"],.stApp[data-test-script-state="stopRequested"] .st-key-send button svg{transform:rotate(-90deg) scale(.4);opacity:0}
+.stApp[data-test-script-state="running"] .st-key-send button::after,.stApp[data-test-script-state="rerunRequested"] .st-key-send button::after,.stApp[data-test-script-state="stopRequested"] .st-key-send button::after{opacity:1;transform:translate(-50%,-50%) rotate(0deg) scale(1.15)}
+.stApp[data-test-script-state="running"] .st-key-send button::before,.stApp[data-test-script-state="rerunRequested"] .st-key-send button::before,.stApp[data-test-script-state="stopRequested"] .st-key-send button::before{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 2px rgba(192,107,224,.4);animation:aoStopPulse 1.4s ease-in-out infinite;pointer-events:none}
+@keyframes aoStopPulse{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.25);opacity:.2}}
+@media (prefers-reduced-motion:reduce){.st-key-send button::after,.st-key-send button [data-testid="stIconMaterial"],.st-key-send button svg{transition:none!important}.stApp[data-test-script-state="running"] .st-key-send button::before{animation:none!important}}
 /* kartu */
 [class*="st-key-card_"]{position:relative;background:#050408;border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:.9rem .95rem 1rem;gap:0;min-height:112px}
 [class*="st-key-card_"] [data-testid="stElementContainer"]:has(button){position:absolute;top:.85rem;right:.85rem;width:auto!important}
@@ -103,25 +119,91 @@ header[data-testid="stHeader"]{background:transparent}
 .ao-card-ic{width:28px;height:28px;border-radius:50%;background:#1b1820;display:flex;align-items:center;justify-content:center;color:#d9d2e2}
 .ao-card-t{font-size:.8rem;font-weight:500;margin:.85rem 0 .3rem;color:var(--text)}
 .ao-card-d{font-size:.74rem;line-height:1.45;color:var(--muted)}
-/* gelembung chat */
-[data-testid="stChatMessage"]{background:transparent;padding:.3rem 0;gap:.65rem;animation:aoIn .38s cubic-bezier(.2,.8,.2,1) both}
+/* gelembung chat: AO di kiri, pengguna di kanan */
+[data-testid="stChatMessage"]{background:transparent!important;padding:.3rem 0;gap:.65rem;align-items:flex-start;animation:aoIn .38s cubic-bezier(.2,.8,.2,1) both}
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageContent"][aria-label="Chat message from user"]),
 [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"],[data-testid="chatAvatarIcon-user"]){flex-direction:row-reverse}
-[data-testid="stChatMessageContent"]{flex:0 1 auto;width:auto;max-width:88%;padding:.75rem 1rem;border-radius:18px;line-height:1.6;background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:6px}
+[data-testid="stChatMessageContent"]{flex:0 1 auto!important;width:auto;max-width:88%;margin:0!important;padding:.75rem 1rem;border-radius:18px;line-height:1.6;background:var(--panel);border:1px solid var(--line);border-bottom-left-radius:6px}
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageContent"][aria-label="Chat message from user"]) [data-testid="stChatMessageContent"],
 [data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"],[data-testid="chatAvatarIcon-user"]) [data-testid="stChatMessageContent"]{background:linear-gradient(135deg,#6a2a95,#a23bd0);border-color:#9a46c4;border-bottom-left-radius:18px;border-bottom-right-radius:6px;max-width:80%}
+[data-testid="stChatMessageAvatarCustom"]{border-radius:50%!important;border:0!important;background:#1b1820!important;color:#c77be6!important}
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageContent"][aria-label="Chat message from assistant"]) [data-testid="stChatMessageAvatarAssistant"],[data-testid="stChatMessage"]:has([data-testid="stChatMessageContent"][aria-label="Chat message from assistant"]) [data-testid="stChatMessageAvatarCustom"]{display:none!important}
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageContent"][aria-label="Chat message from assistant"]){padding-left:0!important}
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageContent"][aria-label="Chat message from user"]) [data-testid="stChatMessageAvatarCustom"]{background:linear-gradient(135deg,#b13fdc,#7d22b8)!important;color:#fff!important}
+[data-testid="stChatMessageContent"] img{border-radius:10px}
+/* pesan AO tanpa bubble: teks langsung di atas latar chat */
+[data-testid="stChatMessage"]:has([data-testid="stChatMessageContent"][aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"],
+[data-testid="stChatMessage"]:not(:has([data-testid="stChatMessageContent"][aria-label="Chat message from user"])):not(:has([data-testid="stChatMessageAvatarUser"],[data-testid="chatAvatarIcon-user"])) [data-testid="stChatMessageContent"]{background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;padding:.05rem 0!important;max-width:100%!important}
+.ao-pills{display:flex;flex-wrap:wrap;gap:.35rem;margin:0 0 .5rem}
+.ao-pill{display:inline-flex;align-items:center;gap:.3rem;font-size:.7rem;font-weight:500;padding:.16rem .55rem;border-radius:999px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);color:#f6f0fc;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ao-pill-s{opacity:.65;font-weight:400}
+.ao-pill-n{max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .stMarkdown pre,[data-testid="stCode"] pre{border-radius:12px;border:1px solid var(--line);background:#0a0710!important}
 code{font-family:'JetBrains Mono',ui-monospace,monospace!important;font-size:.86em}
 [data-testid="stExpander"],[data-testid="stStatus"]{border:1px solid var(--line)!important;border-radius:14px!important;background:rgba(18,12,25,.6)!important;margin-bottom:.5rem}
-.ao-live{display:flex;align-items:center;gap:.65rem;font-size:.93rem;padding:.2rem 0 .4rem}
-.ao-dot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--accent);animation:aoPulse 1.4s infinite}
-@keyframes aoPulse{0%{box-shadow:0 0 0 0 rgba(192,107,224,.6)}70%{box-shadow:0 0 0 10px rgba(192,107,224,0)}100%{box-shadow:0 0 0 0 rgba(192,107,224,0)}}
-.ao-shimmer{background:linear-gradient(90deg,#9b94a6 0%,#f4f0f8 42%,#c06be0 58%,#9b94a6 100%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:aoShimmer 2.1s linear infinite}
-@keyframes aoShimmer{to{background-position:-220% 0}}
+@keyframes aoRingSpin{to{transform:rotateZ(360deg)}}
+@keyframes aoStopSpin{to{transform:rotate(360deg)}}
+/* loader: 2 busur tumbuh dari bawah -> tetesan naik -> putar 2x -> menutup -> jatuh */
+.ao-ld-mini{display:flex;align-items:center;justify-content:center;height:100%;width:100%;gap:0;padding:0;margin:0}
+.ao-ld{position:relative;flex:none;width:32px;height:32px;display:inline-block;isolation:isolate}
+.ao-ld-bloom{position:absolute;inset:-30%;border-radius:50%;background:radial-gradient(circle,rgba(130,175,255,.3) 0%,rgba(80,110,255,.12) 45%,transparent 70%);filter:blur(3px);animation:aoBloomSeq 5.6s ease-in-out infinite}
+.ao-ld-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;display:block}
+.ao-ld-rot{transform-box:view-box;transform-origin:32px 32px;animation:aoRotSeq 5.6s linear infinite}
+.ao-ld-arc{fill:none;stroke:url(#aoRg);stroke-width:2.2;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:100;animation:aoArcSeq 5.6s linear infinite}
+.ao-ld-dot{fill:#fff;opacity:0;transform-box:fill-box;transform-origin:50% 50%;filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 5px #7fb2ff) drop-shadow(0 0 11px rgba(70,120,255,.75));animation:aoDotSeq 5.6s linear infinite}
+.ao-ld-cap{font-size:.9rem;font-weight:500;display:inline-flex;align-items:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.ao-ld-media{display:flex;align-items:center;justify-content:center;width:100%;height:100%;overflow:visible}
+.ao-ld-vid{width:100%;height:100%;object-fit:contain;display:block;background:transparent;border-radius:50%}
+@keyframes aoArcSeq{0%{stroke-dashoffset:100;opacity:1;stroke-width:2.2}15%{stroke-dashoffset:0;opacity:1;stroke-width:2.2}60%{stroke-dashoffset:0;opacity:1;stroke-width:2.2}78%{stroke-dashoffset:0;opacity:0;stroke-width:1.1}100%{stroke-dashoffset:100;opacity:0;stroke-width:1.1}}
+@keyframes aoRotSeq{0%,30%{transform:rotate(0deg)}60%{transform:rotate(720deg)}100%{transform:rotate(720deg)}}
+@keyframes aoDotSeq{0%,15%{opacity:0;transform:translateY(25px) scale(.7,1)}18%{opacity:1;transform:translateY(23px) scale(.72,1.3)}26%{opacity:1;transform:translateY(12px) scale(.8,1.25)}30%{opacity:1;transform:translateY(0) scale(1,1)}78%{opacity:1;transform:translateY(0) scale(1,1)}81%{opacity:1;transform:translateY(3px) scale(.8,1.25)}90%{opacity:1;transform:translateY(25px) scale(.82,1.22)}94%{opacity:0;transform:translateY(28px) scale(1,.7)}100%{opacity:0;transform:translateY(25px) scale(.7,1)}}
+@keyframes aoBloomSeq{0%,100%{opacity:.62;transform:scale(.92)}45%{opacity:.95;transform:scale(1.05)}80%{opacity:.7;transform:scale(.96)}}
+@media (prefers-reduced-motion:reduce){.ao-ld-rot{animation:none!important;transform:none!important}.ao-ld-arc{animation:none!important;stroke-dashoffset:0!important;opacity:1!important}.ao-ld-dot{opacity:1!important;transform:none!important}.ao-ld-bloom{animation:none!important}}
+/* baris loader live: iframe orb + label fase (label di-update tanpa restart animasi orb) */
+.st-key-ldrow{gap:.55rem!important;align-items:center!important;margin:0 0 .1rem!important;min-height:0!important;row-gap:0!important}
+.st-key-ldrow [data-testid="stElementContainer"]{width:auto!important;flex:0 0 auto!important;min-width:0!important;overflow:visible!important}
+.st-key-ldrow [data-testid="stElementContainer"]:has(iframe){flex:0 0 40px!important;width:40px!important;height:40px!important;min-width:40px!important;overflow:visible!important}
+.st-key-ldrow [data-testid="stMarkdownContainer"]{display:flex!important;align-items:center!important;height:40px!important;margin:0!important;padding:0!important;line-height:1!important}
+.st-key-ldrow [data-testid="stMarkdownContainer"] p{margin:0!important;padding:0!important;line-height:1!important}
+.st-key-ldrow [data-testid="stElementContainer"]{align-items:center!important}
+.st-key-ldrow iframe{border:0!important;background:transparent!important;width:40px!important;height:40px!important;display:block!important;overflow:visible!important}
+/* teks glow warna-warni berjalan kiri -> kanan */
+.ao-glow{background:linear-gradient(90deg,#cfd8ea 0%,#8fa3c4 14%,#4fd1ff 30%,#c77be6 46%,#ff7ac2 58%,#ffd479 70%,#8fa3c4 86%,#cfd8ea 100%);background-size:280% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;animation:aoGlowSweep 2.4s linear infinite;filter:drop-shadow(0 0 6px rgba(160,120,255,.5)) drop-shadow(0 0 12px rgba(90,170,255,.3))}
+@keyframes aoGlowSweep{from{background-position:0% 0}to{background-position:-280% 0}}
+@media (prefers-reduced-motion:reduce){.ao-glow{animation:none!important;background-position:38% 0}}
+/* log proses live tanpa kotak */
+.ao-log{display:flex;flex-direction:column;gap:.22rem;padding:.05rem 0 .5rem;font-size:.86rem;color:#a9a3b8;line-height:1.45}
+.ao-log-open{padding:.1rem 0 .25rem}
+/* area log live: iframe transparan tanpa kotak/scrollbar */
+[data-testid="stChatMessage"] [data-testid="stElementContainer"]:has(iframe){border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;overflow:visible!important}
+[data-testid="stChatMessage"] iframe{border:0!important;background:transparent!important;display:block;color-scheme:normal}
+[data-testid="stChatMessage"] [data-testid="stVerticalBlockBorderWrapper"]:has(iframe){border:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important}
+[data-testid="stChatMessage"] [data-testid="stVerticalBlock"]:has(> [data-testid="stElementContainer"] iframe){gap:0!important}
+.ao-log.ao-collapse{animation:none!important}
+.ao-log-row{display:flex;align-items:flex-start;gap:.5rem}
+.ao-log-ic{flex:none;width:14px;height:14px;margin-top:.15rem;display:inline-flex;align-items:center;justify-content:center;color:#7c768d;font-size:.72rem;line-height:1;font-weight:700}
+.ao-log-row.done .ao-log-ic{color:#5fd08a}
+.ao-log-row.active .ao-log-ic{color:#dfe9ff}
+.ao-log-ic svg{width:14px;height:14px;display:block}
+.ao-spin{animation:aoRingSpin 1s linear infinite}
+.ao-log-tx{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+.ao-log-row.done .ao-log-tx{color:#8b859e}
+.ao-log-row.active .ao-log-tx{font-weight:500}
+.ao-log-row.active .ao-log-tx{font-weight:500}
+.ao-log-sub{margin:-.02rem 0 .05rem 1.4rem;font-size:.78rem;color:#8b859e;overflow-wrap:anywhere}
+.ao-log-sub a{color:#a9c8ff;text-decoration:none;border-bottom:1px solid rgba(169,200,255,.3)}
+.ao-log-pre{margin:.02rem 0 .15rem 1.4rem;padding:0;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.71rem;line-height:1.5;color:#a9a3b8;white-space:pre-wrap;overflow-wrap:anywhere;max-height:110px;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,#000 68%,transparent);mask-image:linear-gradient(180deg,#000 68%,transparent)}
+.ao-log-err{margin:.02rem 0 .1rem 1.4rem;font-size:.78rem;color:#ff9d9d}
+.ao-done{display:flex;align-items:center;gap:.38rem;font-size:.72rem;color:#7f7990;padding:.1rem 0 .6rem}
+.ao-done-ic{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:50%;background:rgba(95,208,138,.14);color:#5fd08a;font-size:.6rem;line-height:1;font-weight:700}
+.ao-done-ic.ao-stop-ic{background:rgba(255,170,90,.16);color:#ffb066;font-size:.55rem}
+.ao-stopped{font-size:.8rem;color:#ffb066;opacity:.9;padding:.1rem 0 .5rem}
 .stDownloadButton>button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:14px}
 .stDownloadButton>button:hover{border-color:var(--accent);color:#fff}
 [data-testid="stElementContainer"]:has(iframe[height="0"]){position:absolute;height:0;overflow:hidden;visibility:hidden}
 @media (max-width:640px){
   .block-container{padding-left:.75rem;padding-right:.75rem}
-  [data-testid="stChatMessageContent"],[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"],[data-testid="chatAvatarIcon-user"]) [data-testid="stChatMessageContent"]{max-width:94%}
+  [data-testid="stChatMessageContent"],[data-testid="stChatMessage"]:has([data-testid="stChatMessageContent"][aria-label="Chat message from user"]) [data-testid="stChatMessageContent"],[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"],[data-testid="chatAvatarIcon-user"]) [data-testid="stChatMessageContent"]{max-width:94%}
   .ao-hero{padding-top:2vh}.ao-hero h1{font-size:1.25rem;margin-bottom:3rem}
 }
 """.replace("__SPARKLE__", SPARKLE)
@@ -136,22 +218,44 @@ EXTRA_CSS = """
 .st-key-composer [data-testid="stPopover"] button [data-testid="stIconMaterial"]:not(:first-child),.st-key-composer [data-testid="stPopover"] button svg:not(:first-child){display:none!important}
 /* popup umum */
 [data-testid="stPopoverBody"]{background:#150e1d!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:18px!important;box-shadow:0 18px 50px rgba(0,0,0,.55)!important;padding:.5rem!important}
-[data-testid="stPopoverBody"]:has([class*="st-key-up_"]){width:min(290px,92vw)!important;min-width:0!important}
 [data-testid="stPopoverBody"]:has(.st-key-modebox){width:min(300px,94vw)!important;min-width:0!important;padding:.9rem 1rem!important}
-/* popup lampiran */
-[class*="st-key-up_"]{--lbl:"";--ic:none}
-.st-key-up_img_0,[class*="st-key-up_img"]{--lbl:"Tambahkan gambar";--ic:url("__ICON_IMG__")}
+/* popup lampiran (Lampirkan) */
+[data-testid="stPopoverBody"]:has([class*="st-key-up_"]){width:min(260px,92vw)!important;max-height:none!important;overflow:visible!important;padding:.35rem!important}
+[data-testid="stPopoverBody"]:has([class*="st-key-up_"]) [data-testid="stVerticalBlock"]{gap:.1rem!important}
+[class*="st-key-up_"]{--lbl:"";--ic:none;position:relative}
+[class*="st-key-up_img"]{--lbl:"Tambahkan gambar";--ic:url("__ICON_IMG__")}
 [class*="st-key-up_file"]{--lbl:"Tambahkan file";--ic:url("__ICON_FILE__")}
-[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"]{padding:0!important;background:transparent!important;border:0!important}
+[class*="st-key-up_"] [data-testid="stWidgetLabel"],[class*="st-key-up_"] label{display:none!important}
+[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"]{min-height:0!important;height:auto!important;padding:0!important;background:transparent!important;border:0!important;gap:.1rem!important}
 [class*="st-key-up_"] [data-testid="stFileUploaderDropzoneInstructions"],[class*="st-key-up_"] small{display:none!important}
-[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"] button{width:100%;justify-content:flex-start;gap:.9rem;background:transparent!important;border:0!important;box-shadow:none!important;padding:.7rem .75rem;border-radius:12px;color:#eee8f5;min-height:0;transition:background .15s}
+[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"] button{width:100%!important;justify-content:flex-start!important;gap:.9rem!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:.55rem .65rem!important;border-radius:12px!important;color:#eee8f5;min-height:0!important;height:auto!important;line-height:1.2;transition:background .15s}
 [class*="st-key-up_"] [data-testid="stFileUploaderDropzone"] button:hover{background:rgba(255,255,255,.07)!important}
 [class*="st-key-up_"] [data-testid="stFileUploaderDropzone"] button>*{display:none!important}
-[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"] button::before{content:"";flex:none;width:20px;height:20px;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
-[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"] button::after{content:var(--lbl);font-size:.9rem;font-weight:400}
-[class*="st-key-up_"] [data-testid="stFileUploaderFile"]{background:rgba(255,255,255,.05);border-radius:10px;margin:.1rem .4rem;padding:.15rem .4rem}
-[class*="st-key-up_"] [data-testid="stFileUploaderFileName"]{font-size:.78rem}
+[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"] button::before{content:"";flex:none;width:19px;height:19px;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"] button::after{content:var(--lbl);font-size:.88rem;font-weight:400}
+[class*="st-key-up_"] [data-testid="stFileUploaderFile"]{background:rgba(255,255,255,.06);border-radius:10px;margin:.15rem .2rem;padding:.2rem .45rem;width:auto!important}
+[class*="st-key-up_"] [data-testid="stFileUploaderFileName"]{font-size:.76rem;color:#e9e3f0;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+[class*="st-key-up_"] [data-testid="stFileUploaderDeleteBtn"] button{width:22px!important;height:22px!important;min-height:22px!important;border-radius:50%!important;padding:0!important;background:transparent!important;border:0!important;color:#d9cfe6!important}
+[class*="st-key-up_"] [data-testid="stFileUploaderPagination"]{font-size:.66rem;color:#9b94a6;margin:.15rem 0 0}
+[class*="st-key-up_"] [data-testid="stFileChips"]{gap:.3rem!important;align-items:center;flex-wrap:wrap!important}
+[class*="st-key-up_"] [data-testid="stFileChip"]{min-width:0!important;background:rgba(192,107,224,.12)!important;border:1px solid rgba(192,107,224,.32)!important;border-radius:12px!important;padding:.2rem .4rem!important;gap:.4rem!important}
+[class*="st-key-up_"] [data-testid="stFileChip"] img,[class*="st-key-up_"] [data-testid="stFileChipImagePreview"]{border-radius:7px!important;width:30px!important;height:30px!important;object-fit:cover}
+[class*="st-key-up_"] [data-testid="stFileChipName"]{font-size:.74rem!important;color:#f2ecf9!important;max-width:130px}
+[class*="st-key-up_"] [data-testid="stFileChipDeleteBtn"] button{display:flex!important;align-items:center;justify-content:center;width:20px!important;height:20px!important;min-height:20px!important;border-radius:50%!important;background:transparent!important;border:0!important;color:#d9cfe6!important;padding:0!important}
 .ao-attach-note{color:#8b8497;font-size:.7rem;padding:.35rem .8rem .2rem;border-top:1px solid rgba(255,255,255,.09);margin-top:.3rem}
+/* preview lampiran di atas kolom chat (di dalam kotak input) */
+.st-key-attprev{flex-direction:row!important;align-items:center!important;gap:.45rem!important;flex-wrap:wrap!important;padding:0 0 .35rem!important;margin:0 0 .3rem!important;border-bottom:1px solid rgba(255,255,255,.08)}
+.st-key-attprev [data-testid="stElementContainer"]{width:auto!important;flex:0 0 auto!important}
+.ao-apv-row{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
+.ao-apv{display:flex;align-items:center;gap:.45rem;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:.22rem .55rem .22rem .28rem;max-width:200px;animation:aoIn .22s both}
+.ao-apv-img{width:40px;height:40px;border-radius:9px;object-fit:cover;display:block}
+.ao-apv-ic{width:40px;height:40px;border-radius:9px;background:rgba(192,107,224,.16);border:1px solid rgba(192,107,224,.35);display:flex;align-items:center;justify-content:center;font-size:.56rem;font-weight:600;color:#e6d6fb;letter-spacing:.03em}
+.ao-apv-meta{display:flex;flex-direction:column;min-width:0}
+.ao-apv-n{font-size:.72rem;color:#f2ecf9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px}
+.ao-apv-s{font-size:.63rem;color:#8d87a0}
+.st-key-clear_atts button{width:28px!important;height:28px!important;min-height:28px!important;padding:0!important;border-radius:50%!important;background:rgba(255,255,255,.05)!important;border:1px solid rgba(255,255,255,.14)!important;color:#b6aec4!important;box-shadow:none!important}
+.st-key-clear_atts button p{display:none!important}
+.st-key-clear_atts button:hover{color:#fff!important;border-color:#c06be0!important;background:rgba(192,107,224,.16)!important}
 /* popup mode otak: geser otak untuk pindah level */
 @property --p{syntax:'<percentage>';inherits:true;initial-value:16.667%}
 @property --mc{syntax:'<color>';inherits:true;initial-value:#4fd1ff}
@@ -163,8 +267,24 @@ EXTRA_CSS = """
 .ao-track.t-1{--p:50%;--mc:#a66bff;--d2:var(--mc)}
 .ao-track.t-2{--p:83.333%;--mc:#ff4fa8;--d2:var(--mc);--d3:var(--mc)}
 .ao-track.ao-drag{transition:none!important;cursor:grabbing}
-.ao-track::before{content:"";position:absolute;top:16px;left:calc(16.667% - 6px);right:calc(16.667% - 6px);height:12px;padding:0 6px;box-sizing:border-box;background:radial-gradient(circle,var(--d1) 0 4.5px,transparent 5px) 0 50%/12px 12px no-repeat,radial-gradient(circle,var(--d2) 0 4.5px,transparent 5px) 50% 50%/12px 12px no-repeat,radial-gradient(circle,var(--d3) 0 4.5px,transparent 5px) 100% 50%/12px 12px no-repeat,linear-gradient(90deg,#4fd1ff 0,var(--mc) calc((var(--p) - 16.667%) * 1.5),rgba(255,255,255,.1) calc((var(--p) - 16.667%) * 1.5)) 0 50%/100% 4px no-repeat;background-origin:border-box,border-box,border-box,content-box;background-clip:border-box}
+.ao-track::before{content:"";position:absolute;top:16px;left:calc(16.667% - 6px);right:calc(16.667% - 6px);height:12px;padding:0 6px;box-sizing:border-box;background:radial-gradient(circle,var(--d1) 0 4.5px,transparent 5px) 0 50%/12px 12px no-repeat,radial-gradient(circle,var(--d2) 0 4.5px,transparent 5px) 50% 50%/12px 12px no-repeat,radial-gradient(circle,var(--d3) 0 4.5px,transparent 5px) 100% 50%/12px 12px no-repeat,linear-gradient(rgba(255,255,255,.1),rgba(255,255,255,.1)) 0 50%/100% 4px no-repeat,linear-gradient(90deg,#4fd1ff,var(--mc)) 0 50%/calc((var(--p) - 16.667%) * 1.5) 8px no-repeat;background-origin:border-box,border-box,border-box,content-box,content-box;background-clip:border-box}
 .ao-track::after{content:"";position:absolute;top:4px;left:var(--p);width:36px;height:36px;transform:translateX(-50%);border-radius:50%;pointer-events:none;z-index:3;background:url("__BRAIN__") center/20px no-repeat,radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--mc) 70%,#fff) 0%,var(--mc) 55%,color-mix(in srgb,var(--mc) 55%,#000) 100%);box-shadow:0 0 0 4px #150e1d,0 0 22px 2px var(--mc)}
+/* jawaban AO muncul bertahap dengan efek fade + blur */
+@keyframes aoLineReveal{from{opacity:0;filter:blur(8px);transform:translateY(7px)}to{opacity:1;filter:blur(0);transform:translateY(0)}}
+[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] .stMarkdown p,
+[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] .stMarkdown h1,
+[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] .stMarkdown h2,
+[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] .stMarkdown h3,
+[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] .stMarkdown li,
+[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] [data-testid="stCodeBlock"]{animation:aoLineReveal .58s cubic-bezier(.2,.75,.25,1) both}
+[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] .stMarkdown>*:nth-child(2){animation-delay:.08s}
+[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] .stMarkdown>*:nth-child(3){animation-delay:.16s}
+[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] .stMarkdown>*:nth-child(4){animation-delay:.24s}
+[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] .stMarkdown>*:nth-child(n+5){animation-delay:.3s}
+/* popover, dialog, menu, dan tooltip tampil lembut, bukan mendadak */
+@keyframes aoPopupIn{from{opacity:0;filter:blur(5px);transform:translateY(7px) scale(.985)}to{opacity:1;filter:blur(0);transform:translateY(0) scale(1)}}
+[data-baseweb="popover"],[role="dialog"],[data-testid="stTooltipContent"],[data-testid="stSelectboxVirtualDropdown"]{animation:aoPopupIn .24s cubic-bezier(.2,.8,.2,1) both;transform-origin:top center}
+@media (prefers-reduced-motion:reduce){[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] .stMarkdown p,[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] .stMarkdown h1,[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] .stMarkdown h2,[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] .stMarkdown h3,[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] .stMarkdown li,[data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] [data-testid="stCodeBlock"],[data-baseweb="popover"],[role="dialog"],[data-testid="stTooltipContent"],[data-testid="stSelectboxVirtualDropdown"]{animation:none!important}}
 /* bola plasma */
 .ao-orb{position:relative;width:128px;height:128px;margin:0 auto 1.5rem;border-radius:50%;background:radial-gradient(circle,#07040d 30%,#000 100%);overflow:hidden;isolation:isolate;box-shadow:0 0 40px 6px rgba(120,110,255,.38),0 0 90px 20px rgba(255,80,190,.2);animation:aoGlow 7s ease-in-out infinite}
 .ao-orb-in{position:absolute;inset:0;animation:aoBreath 7s ease-in-out infinite}
@@ -179,20 +299,10 @@ EXTRA_CSS = """
 @keyframes aoGlow{0%,100%{box-shadow:0 0 40px 6px rgba(120,110,255,.38),0 0 90px 20px rgba(255,80,190,.2)}50%{box-shadow:0 0 18px 2px rgba(120,110,255,.14),0 0 50px 8px rgba(255,80,190,.07)}}
 @media (prefers-reduced-motion:reduce){.ao-orb,.ao-orb-in,.ao-orb-in i,.ao-orb::after{animation:none!important}}
 .ao-hero h1{margin-bottom:3.4rem}
-/* lampiran lebih ringkas */
-[data-testid="stPopoverBody"]:has([class*="st-key-up_"]){width:min(236px,92vw)!important;max-height:none!important;overflow:visible!important;padding:.35rem!important}
-[data-testid="stPopoverBody"]:has([class*="st-key-up_"]) [data-testid="stVerticalBlock"]{gap:.1rem!important}
-[class*="st-key-up_"] [data-testid="stWidgetLabel"]{display:none!important}
-[class*="st-key-up_"] section,[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"]{min-height:0!important;height:auto!important;padding:0!important}
-[class*="st-key-up_"] [data-testid="stFileUploaderDropzone"] button{padding:.5rem .65rem!important;height:auto!important;min-height:0!important;line-height:1.2}
-.ao-attach-note{font-size:.66rem;padding:.3rem .65rem .1rem}
 /* tombol komposer: hanya ikon */
 .st-key-composer [data-testid="stPopover"] button p,.st-key-composer [data-testid="stPopover"] button [data-testid="stMarkdownContainer"]{display:none!important}
 .st-key-composer [data-testid="stPopover"] button>:last-child:not(:first-child),.st-key-composer [data-testid="stPopover"] button>div>:last-child:not(:first-child){display:none!important}
 .st-key-composer [data-testid="stPopover"] button{width:34px;height:34px;min-height:34px;padding:0!important;border-radius:50%!important;justify-content:center;gap:0}
-.st-key-composer [data-testid="stHorizontalBlock"]>div:nth-child(2)::before,.st-key-composer [data-testid="stHorizontalBlock"]>div:nth-child(3)::before{display:none!important}
-.st-key-composer [data-testid="stHorizontalBlock"]>div:nth-child(4){flex:0 0 auto!important}
-.st-key-composer [data-testid="stHorizontalBlock"]>div:nth-child(3){flex:1 1 auto!important}
 """
 
 
@@ -238,12 +348,27 @@ function bind(){
     if(!n.children.length && /^(expand_more|expand_less|keyboard_arrow_down|keyboard_arrow_up)$/.test(n.textContent.trim())) n.style.display = 'none';
   });
   const ta = d.querySelector('.st-key-composer textarea');
-  if(!ta || ta.dataset.aoBound) return;
+  if(!ta) return;
+  if(!ta.dataset.aoHint){ ta.dataset.aoHint = '1'; ta.setAttribute('enterkeyhint', 'send'); }
+  if(ta.dataset.aoBound) return;
   ta.dataset.aoBound = '1';
   ta.addEventListener('keydown', e => {
-    if(e.key === 'Enter' && !e.shiftKey && !e.isComposing){
-      e.preventDefault(); ta.blur();
-      setTimeout(() => { const b = d.querySelector('.st-key-send button'); if(b) b.click(); }, 90);
+    if((e.key === 'Enter' || e.keyCode === 13) && !e.shiftKey && !e.isComposing){
+      e.preventDefault();
+      const app = d.querySelector('.stApp');
+      const st = app ? app.getAttribute('data-test-script-state') : '';
+      if(st === 'running' || st === 'stopRequested' || st === 'rerunRequested') return;
+      const b = d.querySelector('.st-key-send button');
+      if(!b || b.disabled) return;
+      // Biarkan Streamlit menerima nilai terbaru dari textarea sebelum klik
+      // mengirim rerun; bila klik dilakukan pada tick yang sama, nilai draft
+      // kadang masih tertinggal di state Python.
+      ta.dispatchEvent(new Event('input', {bubbles:true}));
+      ta.blur();
+      setTimeout(() => {
+        const send = d.querySelector('.st-key-send button');
+        if(send && !send.disabled) send.click();
+      }, 100);
     }
   }, true);
 }
@@ -290,6 +415,17 @@ class AOError(Exception):
     """Kesalahan yang ditampilkan ramah di UI."""
 
 
+def _yield_probe():
+    """Titik yield untuk Streamlit: sentuh session_state supaya permintaan
+    stop/rerun yang tertunda (dari klik tombol stop saat loading) langsung
+    diproses lewat StopException / RerunException. Exception biasa ditelan
+    agar aman dipanggil di luar konteks Streamlit (mis. pengujian)."""
+    try:
+        st.session_state.get("_ao_running")
+    except Exception:
+        pass
+
+
 # --------------------------------------------------------------------------- #
 # Util
 # --------------------------------------------------------------------------- #
@@ -312,15 +448,59 @@ def fmt_duration(seconds: float) -> str:
     return f"{seconds:.1f}".replace(".", ",")
 
 
+def fmt_size(n: float) -> str:
+    n = float(n or 0)
+    for unit in ("B", "KB", "MB", "GB"):
+        if n < 1024 or unit == "GB":
+            return f"{n:.0f} {unit}" if unit == "B" else f"{n:.1f} {unit}".replace(".", ",")
+        n /= 1024
+    return f"{n:.1f} GB"
+
+
+def _att_list(atts) -> list:
+    out = []
+    for a in atts or []:
+        if isinstance(a, dict):
+            out.append({"name": a.get("name", "file"), "size": a.get("size", 0)})
+        else:
+            out.append({"name": str(a), "size": 0})
+    return out
+
+
+def _chip_text(text: str) -> str:
+    """Escape teks agar aman di dalam HTML st.markdown (tanpa memicu markdown)."""
+    s = html.escape(str(text), quote=True)
+    # '#' harus diproses duluan supaya entitas seperti &#95; tidak ikut ter-escape.
+    for ch, ent in (("#", "&#35;"), ("$", "&#36;"), ("_", "&#95;"), ("*", "&#42;"),
+                    ("`", "&#96;"), ("~", "&#126;"), ("|", "&#124;"), ("\\", "&#92;"),
+                    ("[", "&#91;"), ("]", "&#93;")):
+        s = s.replace(ch, ent)
+    return s
+
+
+def attachment_pills(atts) -> str:
+    pills = "".join(
+        f'<span class="ao-pill"><span class="ao-pill-n">{_chip_text(a["name"])}</span>'
+        + (f'<span class="ao-pill-s">{fmt_size(a["size"])}</span>' if a.get("size") else "")
+        + '</span>'
+        for a in _att_list(atts)
+    )
+    return f'<div class="ao-pills">{pills}</div>' if pills else ""
+
+
 def init_state():
     ss = st.session_state
     ss.setdefault("messages", [])
     ss.setdefault("mode", "Low")
     ss.setdefault("files", {})
-    ss.setdefault("seen", set())
+    ss.setdefault("sent_ids", set())
     ss.setdefault("uploader_key", 0)
+    ss.setdefault("simulate", True)
     ss.setdefault("client", None)
     ss.setdefault("client_url", "")
+    ss.setdefault("_ao_running", False)
+    ss.setdefault("_ao_live_steps", None)
+    ss.setdefault("_ao_start", 0.0)
     if "colab_url" not in ss:
         ss["colab_url"] = _secret_url()
 
@@ -330,6 +510,7 @@ def init_state():
 # --------------------------------------------------------------------------- #
 def normalize_url(raw: str) -> str:
     url = (raw or "").strip().rstrip("/")
+
     if not url:
         raise AOError("URL Colab belum diisi. Buka Pengaturan lalu tempel URL .gradio.live "
                       "(atau isi `COLAB_API_URL` di Streamlit secrets).")
@@ -356,6 +537,7 @@ def get_client(raw_url: str) -> Client:
 
 
 def call_ao(client, messages, image_path, temperature, max_tokens, timeout=CALL_TIMEOUT) -> str:
+    job = None
     try:
         job = client.submit(
             messages_json=json.dumps(messages, ensure_ascii=False),
@@ -364,7 +546,26 @@ def call_ao(client, messages, image_path, temperature, max_tokens, timeout=CALL_
             max_new_tokens=int(max_tokens),
             api_name="/chat",
         )
-        out = job.result(timeout=timeout)
+        # tunggu hasil sambil tetap memberi Streamlit kesempatan memproses
+        # permintaan stop (klik tombol segitiga saat loading)
+        deadline = time.time() + float(timeout)
+        got = False
+        try:
+            while True:
+                try:
+                    out = job.result(timeout=0.25)
+                    got = True
+                    break
+                except (cf.TimeoutError, TimeoutError):
+                    if time.time() >= deadline:
+                        raise
+                    _yield_probe()
+        finally:
+            if not got:
+                try:
+                    job.cancel()   # batalkan juga di sisi Colab bila mungkin
+                except Exception:
+                    pass
     except (cf.TimeoutError, TimeoutError):
         st.session_state.client = None
         raise AOError(f"AO tidak menjawab dalam {timeout} detik. Sesi Colab mungkin terputus atau "
@@ -414,48 +615,281 @@ def format_results(results: list) -> str:
 # --------------------------------------------------------------------------- #
 # Jejak langkah (animasi thinking nyata)
 # --------------------------------------------------------------------------- #
-def render_detail(kind, content):
+def _log_href(url: str) -> str:
+    u = str(url or "").strip()
+    return u if u.startswith(("http://", "https://")) else "#"
+
+
+def _log_sub_html(kind, content) -> str:
+    """Satu baris detail log (tanpa kotak)."""
     if kind == "sources":
+        out = []
         for r in content:
             title = _clean(r.get("title") or r.get("url"))
             snippet = _clean(r.get("snippet", ""))[:140]
-            st.markdown(f"- [{title}]({r.get('url', '')})" + (f" — {_md(snippet)}" if snippet else ""))
-    elif kind == "page":
-        st.markdown(f"**{_md(_clean(content.get('title', '')))}**")
-        st.caption(content.get("summary", ""))
-    elif kind == "diff":
-        st.code(content, language="diff")
-    elif kind == "error":
-        st.warning(content)
-    else:
-        st.caption(str(content))
+            out.append(f'<div class="ao-log-sub">↳ <a href="{html.escape(_log_href(r.get("url", "")))}" '
+                       f'target="_blank" rel="noopener">{html.escape(title)}</a>'
+                       + (f" — {html.escape(snippet)}" if snippet else "") + "</div>")
+        return "".join(out)
+    if kind == "page":
+        return (f'<div class="ao-log-sub">↳ <b>{html.escape(_clean(content.get("title", "")))}</b>'
+                f' — {html.escape(str(content.get("summary", "")))}</div>')
+    if kind == "diff":
+        return f'<div class="ao-log-pre">{html.escape(str(content))}</div>'
+    if kind == "error":
+        return f'<div class="ao-log-err">⚠ {html.escape(str(content))}</div>'
+    return f'<div class="ao-log-sub">{html.escape(str(content))}</div>'
 
 
-def render_steps(steps):
-    for step in steps:
-        st.markdown(f"**{_md(step['label'])}**")
-        for kind, content in step["details"]:
-            render_detail(kind, content)
+def steps_html(steps) -> str:
+    """Render log aktivitas lengkap (semua baris selesai)."""
+    parts = []
+    for step in steps or []:
+        parts.append(f'<div class="ao-log-row done"><span class="ao-log-ic">{_CHECK}</span>'
+                     f'<span class="ao-log-tx">{html.escape(step["label"])}</span></div>')
+        for kind, content in step.get("details", []):
+            parts.append(_log_sub_html(kind, content))
+    return "".join(parts)
+
+
+def _loader_html() -> str:
+    """Loader: pakai video assets/loading.* bila tersedia, kalau tidak pakai animasi SVG
+    berurutan (2 busur tumbuh dari bawah -> tetesan naik -> putar 2x -> menutup -> jatuh)."""
+    uri, ext = loader_video_uri()
+    if uri:
+        return '<div class="ao-ld-mini">' + _loader_video_html(uri, ext) + '</div>'
+    return ('<div class="ao-ld-mini">'
+            '<span class="ao-ld"><span class="ao-ld-bloom"></span>'
+            '<svg class="ao-ld-svg" viewBox="0 0 64 64" aria-hidden="true">'
+            '<defs>'
+            '<linearGradient id="aoRg" x1="0" y1="1" x2="0" y2="0">'
+            '<stop offset="0" stop-color="#8fb6ff"/><stop offset=".45" stop-color="#ffffff"/>'
+            '<stop offset="1" stop-color="#a6c8ff"/></linearGradient>'
+            '<filter id="aoGl" x="-50%" y="-50%" width="200%" height="200%">'
+            '<feGaussianBlur stdDeviation="1.5" result="b"/>'
+            '<feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>'
+            '</filter>'
+            '</defs>'
+            '<g class="ao-ld-rot" filter="url(#aoGl)">'
+            '<path class="ao-ld-arc" d="M 35 57.5 A 26 26 0 0 0 35 6.5" pathLength="100"/>'
+            '<path class="ao-ld-arc" d="M 29 57.5 A 26 26 0 0 1 29 6.5" pathLength="100"/>'
+            '</g>'
+            '<circle class="ao-ld-dot" cx="32" cy="32" r="4.4"/>'
+            '</svg></span></div>')
+
+
+# Video loader (opsional): taruh file di assets/loading.(webm|mp4|gif).
+# Jika ada, animasi loading memakai video itu; jika tidak, pakai animasi SVG bawaan.
+# Urutan prioritas: webm (mendukung latar transparan/alpha) -> mp4 -> gif.
+LOADER_VIDEO_EXTS = ("webm", "mp4", "gif")
+LOADER_VIDEO_MIME = {"mp4": "video/mp4", "webm": "video/webm", "gif": "image/gif"}
+_LOADER_VIDEO_CACHE = {}
+
+
+MAX_LOADER_VIDEO_BYTES = 12 * 1024 * 1024
+
+
+def loader_video_path():
+    """Cari file video loader di assets/ (dipakai untuk animasi loading).
+    Format dicek berurutan LOADER_VIDEO_EXTS (webm dulu karena bisa transparan)."""
+    here = globals().get("__file__")
+    if not here:
+        cand = os.path.join(os.getcwd(), "app.py")
+        here = cand if os.path.isfile(cand) else os.getcwd()
+    base = os.path.join(os.path.dirname(os.path.abspath(here)), "assets")
+    for name in ("loading", "loader"):
+        for ext in LOADER_VIDEO_EXTS:
+            path = os.path.join(base, f"{name}.{ext}")
+            if os.path.isfile(path):
+                return path
+    return ""
+
+
+def loader_video_uri() -> tuple[str, str]:
+    """Kembalikan (data_uri, ext) video loader, atau ("", "") kalau tidak ada."""
+    path = loader_video_path()
+    if not path:
+        return "", ""
+    try:
+        stamp = os.path.getmtime(path)
+    except OSError:
+        return "", ""
+    cached = _LOADER_VIDEO_CACHE.get(path)
+    if cached and cached[0] == stamp:
+        return cached[1], cached[2]
+    try:
+        if os.path.getsize(path) > MAX_LOADER_VIDEO_BYTES:
+            return "", ""   # terlalu besar untuk ditanam sebagai data-URI -> pakai animasi SVG
+        with open(path, "rb") as fh:
+            raw = fh.read()
+    except OSError:
+        return "", ""
+    ext = path.rsplit(".", 1)[-1].lower()
+    mime = LOADER_VIDEO_MIME.get(ext, "video/mp4")
+    uri = f"data:{mime};base64," + base64.b64encode(raw).decode("ascii")
+    _LOADER_VIDEO_CACHE[path] = (stamp, uri, ext)
+    return uri, ext
+
+
+def _loader_video_html(uri: str, ext: str) -> str:
+    if ext == "gif":
+        return (f'<span class="ao-ld ao-ld-media"><img class="ao-ld-vid" src="{uri}" alt="">'
+                '</span>')
+    return ('<span class="ao-ld ao-ld-media"><video class="ao-ld-vid" src="' + uri + '" '
+            'autoplay muted loop playsinline preload="auto"></video></span>')
+
+
+# Aturan loader diambil dari CSS global supaya iframe orb punya gaya yang sama persis.
+_LOADER_RULES = CSS[CSS.index("/* loader: 2 busur"):CSS.index("/* teks glow warna-warni")]
+LOADER_CSS = ('<style>'
+              'html,body{margin:0;padding:0;background:transparent;border:0;overflow:hidden;'
+              'width:100%;height:100%}'
+              '::-webkit-scrollbar{width:0;height:0;display:none}'
+              + _LOADER_RULES +
+              '</style>')
+
+
+LOADER_JS = """
+<script>
+(function(){
+  var v = document.querySelector('video.ao-ld-vid');
+  if (!v) return;
+  v.muted = true; v.loop = true; v.playsInline = true;
+  var p = v.play();
+  if (p && p.catch) p.catch(function(){ try { v.setAttribute('controls', ''); } catch(e) {} });
+})();
+</script>"""
 
 
 class Trace:
-    def __init__(self, status, live):
-        self.status, self.live, self.steps = status, live, []
+    """Log aktivitas live: iframe orb (dibuat sekali, animasi tak pernah restart) +
+    baris log native di luar iframe, jadi label fase bisa berganti mulus."""
 
+    def __init__(self, holder, height: int = 0):
+        self.holder = holder          # slot untuk baris loader (orb + label fase)
+        self.steps = []
+        self.finished = False
+        self._orb_slot = None
+        self._log_slot = None
+        self._ly = None
+        self._root = None
+        self._rowc = None
+
+    # ---- html --------------------------------------------------------------
+    def _row(self, label: str) -> str:
+        return (f'<div class="ao-log-row done"><span class="ao-log-ic">{_CHECK}</span>'
+                f'<span class="ao-log-tx">{html.escape(label)}</span></div>')
+
+    def _body(self) -> str:
+        """Baris log selesai + detail (baris aktif ditampilkan oleh baris loader)."""
+        parts = []
+        for i, step in enumerate(self.steps):
+            is_active = (i == len(self.steps) - 1) and not self.finished
+            if is_active:
+                for kind, content in step.get("details", []):
+                    parts.append(_log_sub_html(kind, content))
+                continue
+            parts.append(self._row(step["label"]))
+            for kind, content in step.get("details", []):
+                parts.append(_log_sub_html(kind, content))
+        return "".join(parts)
+
+    # ---- render ------------------------------------------------------------
+    def _ensure(self):
+        """Buat iframe orb sekali saja; animasi tidak di-restart saat label berganti.
+        Baris loader (orb + label fase) sejajar horizontal; baris log di bawahnya (di luar baris)."""
+        if self._orb_slot is None:
+            self._root = self.holder.container()
+            with self._root:
+                self._rowc = st.container(key="ldrow", horizontal=True, vertical_alignment="center")
+                self._log_slot = st.empty()
+            with self._rowc:
+                self._orb_slot = st.empty()
+                with self._orb_slot:
+                    components.html(LOADER_CSS + _loader_html() + LOADER_JS, height=40)
+                self._ly = st.empty()
+                with self._ly:
+                    self._cap()
+
+    def _cap(self):
+        label = self.steps[-1]["label"] if self.steps else "Memproses..."
+        self._ly.markdown(f'<span class="ao-ld-cap"><span class="ao-glow">'
+                          f'{html.escape(label)}</span></span>', unsafe_allow_html=True)
+
+    def _sync_state(self):
+        """Simpan langkah live ke session_state supaya bisa dirender ulang
+        oleh run berikutnya bila proses dihentikan di tengah jalan."""
+        try:
+            st.session_state["_ao_live_steps"] = [
+                {"label": st_.get("label", ""), "details": list(st_.get("details", []))}
+                for st_ in self.steps
+            ]
+        except Exception:
+            pass
+
+    def _paint(self):
+        if not self.steps:
+            return
+        self._ensure()
+        self._sync_state()
+        if self.finished:
+            # bersihkan baris loader (orb + label), sisakan log ringkas
+            try:
+                if self._orb_slot is not None:
+                    self._orb_slot.empty()
+                if self._ly is not None:
+                    self._ly.empty()
+            except Exception:
+                pass
+        else:
+            self._cap()
+        body = self._body()
+        if body:
+            self._log_slot.markdown(f'<div class="ao-log">{body}</div>', unsafe_allow_html=True)
+        else:
+            self._log_slot.empty()
+
+    def clear_loader(self):
+        """Hapus area loader (dipanggil main() sebelum menampilkan expander ringkas)."""
+        try:
+            self.holder.empty()
+        except Exception:
+            pass
+        self._orb_slot = self._ly = self._log_slot = None
+        self._root = self._rowc = None
+
+    # ---- API ---------------------------------------------------------------
     def phase(self, label: str):
+        if self.finished:
+            return
         self.steps.append({"label": label, "details": []})
-        self.status.update(label=label, state="running")
-        self.live.markdown(
-            f'<div class="ao-live"><span class="ao-dot"></span>'
-            f'<span class="ao-shimmer">{html.escape(label)}</span></div>',
-            unsafe_allow_html=True)
-        st.markdown(f"**{_md(label)}**")
+        self._paint()
 
     def detail(self, kind, content):
         if not self.steps:
             self.phase("Memproses...")
         self.steps[-1]["details"].append((kind, content))
-        render_detail(kind, content)
+        self._paint()
+
+    def finish(self):
+        """Semua baris jadi centang, loader hilang."""
+        if self.finished:
+            return
+        self.finished = True
+        self._paint()
+
+
+def _steps_block(m: dict, expanded: bool = False):
+    """Log aktivitas yang sudah selesai: ditampilkan langsung tanpa kolom/kotak."""
+    if not m.get("steps"):
+        return
+    head = m.get("duration_label", "Selesai")
+    if not expanded:
+        ic = "⏹" if m.get("stopped") else _CHECK
+        cls = "ao-done-ic ao-stop-ic" if m.get("stopped") else "ao-done-ic"
+        head = f'<span class="{cls}">{ic}</span><span>{_md(head)}</span>'
+    st.markdown(f'<div class="ao-log ao-log-open">{steps_html(m["steps"])}'
+                f'</div><div class="ao-done">{head}</div>', unsafe_allow_html=True)
 
 
 def execute_tool(call: dict, trace: Trace, ctx: dict, edited: dict) -> dict:
@@ -570,26 +1004,409 @@ def run_agent(trace: Trace, history: list, prompt: str, uploads: list, ctx: dict
 
 
 # --------------------------------------------------------------------------- #
+# Mode simulasi (tanpa Colab)
+# --------------------------------------------------------------------------- #
+SIM_NOTE = "_Simulasi lokal · balasan dibuat tanpa model Colab._"
+SIM_RE = re.compile(r"^\s*(AF|A|C|S)(?=$|[\s:.,!?/\-])", re.IGNORECASE)
+SIM_GREETINGS = [
+    "Halo juga! 👋 Aku **AO**, siap nemenin kamu ngobrol. Mau lanjut ke kode, gambar, atau file?",
+    "Hai! 👋 Senang ketemu lagi. Aku **AO** dari AOGI — ada yang bisa aku bantu hari ini?",
+    "Halo! ✨ AO di sini. Mau ngobrol santai dulu atau langsung kerja? Tinggal bilang saja.",
+]
+SIM_HELP = (
+    "Mode **Simulasi** aktif — belum terhubung ke Colab.\n\n"
+    "Awali pesan dengan salah satu perintah:\n\n"
+    "| Kode | Fungsi | Contoh |\n|---|---|---|\n"
+    "| **S** | Sapaan ramah | `S halo AO` |\n"
+    "| **C** | Buatkan kode | `C buatkan fungsi palindrom` |\n"
+    "| **A** | Analisa gambar | `A baca gambar ini` + lampirkan gambar |\n"
+    "| **AF** | Analisa file | `AF ringkas file ini` + lampirkan file |"
+)
+SIM_CODE = [
+    {
+        "keys": ("palindrom", "palindrome"),
+        "title": "Fungsi pengecek palindrom",
+        "file": "palindrom.py",
+        "code": '''def is_palindrome(text: str) -> bool:
+    """Cek apakah `text` palindrom (abaikan huruf besar/kecil & tanda baca)."""
+    cleaned = "".join(ch.lower() for ch in text if ch.isalnum())
+    return cleaned == cleaned[::-1]
+
+
+if __name__ == "__main__":
+    for sample in ["Kasur rusak", "Halo dunia", "Radar", "12321"]:
+        print(f"{sample!r:>14} -> {is_palindrome(sample)}")''',
+        "notes": ["Teks dibersihkan dulu dari spasi dan tanda baca.",
+                  "String dibalik dengan slicing `[::-1]` lalu dibandingkan.",
+                  "Kompleksitas waktu O(n), memori O(n)."],
+    },
+    {
+        "keys": ("fibonacci", "deret"),
+        "title": "Deret Fibonacci",
+        "file": "fibonacci.py",
+        "code": '''def fibonacci(n: int) -> list[int]:
+    """Kembalikan n angka Fibonacci pertama."""
+    if n <= 0:
+        return []
+    deret = [0]
+    if n == 1:
+        return deret
+    deret.append(1)
+    while len(deret) < n:
+        deret.append(deret[-1] + deret[-2])
+    return deret
+
+
+if __name__ == "__main__":
+    print(fibonacci(10))  # [0, 1, 1, 2, 3, 5, 8, 13, 21, 34]''',
+        "notes": ["Iteratif, jadi aman untuk `n` besar tanpa rekursi berlebih.",
+                  "Menangani `n <= 0` dengan list kosong.",
+                  "Contoh output ditulis di blok `__main__`."],
+    },
+    {
+        "keys": ("faktorial", "factorial"),
+        "title": "Fungsi faktorial",
+        "file": "faktorial.py",
+        "code": '''def faktorial(n: int) -> int:
+    """Hitung n! secara iteratif. Melempar ValueError untuk n negatif."""
+    if n < 0:
+        raise ValueError("n harus bilangan bulat >= 0")
+    hasil = 1
+    for i in range(2, n + 1):
+        hasil *= i
+    return hasil
+
+
+if __name__ == "__main__":
+    print(faktorial(5))   # 120
+    print(faktorial(10))  # 3628800''',
+        "notes": ["Memakai loop sederhana, mudah dibaca.",
+                  "Validasi input negatif dengan `ValueError`.",
+                  "Untuk angka sangat besar, pertimbangkan `math.factorial`."],
+    },
+    {
+        "keys": ("urut", "sort", "sorting", "bubble"),
+        "title": "Fungsi pengurutan (bubble sort)",
+        "file": "urutkan.py",
+        "code": '''def urutkan(data: list[int]) -> list[int]:
+    """Urutkan list naik dengan bubble sort (contoh edukasi)."""
+    hasil = list(data)
+    n = len(hasil)
+    for i in range(n):
+        swapped = False
+        for j in range(n - i - 1):
+            if hasil[j] > hasil[j + 1]:
+                hasil[j], hasil[j + 1] = hasil[j + 1], hasil[j]
+                swapped = True
+        if not swapped:
+            break
+    return hasil
+
+
+if __name__ == "__main__":
+    print(urutkan([5, 2, 9, 1, 5, 6]))  # [1, 2, 5, 5, 6, 9]''',
+        "notes": ["Berhenti lebih awal bila tidak ada pertukaran (`swapped`).",
+                  "Tidak mengubah list asli karena menyalin dulu ke `hasil`.",
+                  "Untuk data besar, `sorted()` bawaan Python lebih cepat."],
+    },
+    {
+        "keys": ("kalkulator", "calculator", "hitung"),
+        "title": "Kalkulator sederhana",
+        "file": "kalkulator.py",
+        "code": '''def hitung(a: float, operator: str, b: float) -> float:
+    """Operasi aritmetika dasar: +, -, *, /."""
+    operasi = {
+        "+": lambda x, y: x + y,
+        "-": lambda x, y: x - y,
+        "*": lambda x, y: x * y,
+        "/": lambda x, y: x / y,
+    }
+    if operator not in operasi:
+        raise ValueError(f"Operator tidak dikenal: {operator!r}")
+    if operator == "/" and b == 0:
+        raise ZeroDivisionError("Tidak bisa membagi dengan nol")
+    return operasi[operator](a, b)
+
+
+if __name__ == "__main__":
+    print(hitung(8, "*", 7))   # 56
+    print(hitung(9, "/", 2))   # 4.5''',
+        "notes": ["Dispatch operator lewat dictionary agar mudah ditambah.",
+                  "Menolak operator tak dikenal dan pembagian nol secara eksplisit.",
+                  "Tipe `float` mengembalikan hasil matematis yang akurat."],
+    },
+    {
+        "keys": (),
+        "title": "Fungsi hitung kata",
+        "file": "hitung_kata.py",
+        "code": '''def hitung_kata(teks: str) -> dict[str, int]:
+    """Hitung jumlah kata, karakter, dan karakter tanpa spasi dari sebuah teks."""
+    kata = teks.split()
+    return {
+        "kata": len(kata),
+        "karakter": len(teks),
+        "karakter_tanpa_spasi": len("".join(kata)),
+    }
+
+
+if __name__ == "__main__":
+    contoh = "AO siap membantu kamu belajar Python"
+    print(hitung_kata(contoh))''',
+        "notes": ["`split()` tanpa argumen otomatis memecah berdasarkan spasi/baris.",
+                  "Mengembalikan dictionary yang mudah diolah lebih lanjut.",
+                  "Contoh pemakaian ada di blok `__main__`."],
+    },
+]
+
+
+def _sim_sleep(seconds: float):
+    try:
+        speed = float(os.environ.get("AO_SIM_SPEED", "1") or 1)
+    except ValueError:
+        speed = 1.0
+    total = max(0.0, seconds * speed)
+    # tidur dalam potongan kecil sambil memberi titik yield ke Streamlit,
+    # supaya klik tombol stop langsung menghentikan proses
+    end = time.time() + total
+    while True:
+        _yield_probe()
+        left = end - time.time()
+        if left <= 0:
+            return
+        time.sleep(min(0.2, left))
+
+
+def _sim_step(trace: "Trace", label: str, detail: str | None = None, delay: float = 3.0):
+    """Satu langkah log aktivitas: update fase animasi, opsional detail, lalu jeda 3 detik."""
+    trace.phase(label)
+    if detail:
+        trace.detail("text", detail)
+    _sim_sleep(delay)
+
+
+def sim_command(prompt: str, uploads: list) -> tuple[str, str]:
+    """Kenali perintah simulasi: S / C / A / AF (dengan fallback cerdas)."""
+    text = (prompt or "").strip()
+    m = SIM_RE.match(text)
+    if m:
+        return m.group(1).upper(), text[m.end():].strip(" :.,!?-\n\t")
+    exts = [tools.file_ext(n) for n, _ in (uploads or [])]
+    low = text.lower()
+    if any(e in tools.IMAGE_EXTS for e in exts):
+        return "A", text
+    if exts:
+        return "AF", text
+    if re.search(r"\b(halo+|hai+|hi|hello|pagi|siang|sore|malam|assalamualaikum|apa\s+kabar)\b", low):
+        return "S", text
+    if re.search(r"\b(kode|code|coding|fungsi|function|script|skrip|python|program|"
+                 r"algoritma|palindrom|fibonacci|faktorial|sorting|urut|kalkulator|buatkan)\b", low):
+        return "C", text
+    return "", text
+
+
+def _sim_greeting(rest: str, trace: "Trace") -> str:
+    _sim_step(trace, "Thinking...", None, 3.0)
+    answer = random.choice(SIM_GREETINGS)
+    if rest:
+        answer += f"\n\nKamu bilang: _“{rest[:160]}_” — aku catat ya. 😊"
+    return f"{answer}\n\n{SIM_NOTE}"
+
+
+def _sim_pick_code(topic: str) -> dict:
+    low = (topic or "").lower()
+    for item in SIM_CODE:
+        if item["keys"] and any(k in low for k in item["keys"]):
+            return item
+    return SIM_CODE[0] if not low else SIM_CODE[-1]
+
+
+def _sim_code(topic: str, trace: "Trace") -> str:
+    item = _sim_pick_code(topic)
+    code = item["code"]
+    n_lines = code.count("\n") + 1
+    _sim_step(trace, "Thinking...", f"Memahami permintaan: {(topic or 'contoh kode')[:120]}", 3.0)
+    _sim_step(trace, "Menyusun struktur kode...", item["title"], 3.0)
+    trace.phase("Writing...")
+    lines = code.splitlines()
+    diff = "\n".join(["--- /dev/null", f"+++ b/{item['file']}",
+                      f"@@ -0,0 +1,{len(lines)} @@"] + [f"+{ln}" for ln in lines])
+    trace.detail("diff", diff)
+    _sim_sleep(3.0)
+    _sim_step(trace, f"Menulis {n_lines} baris kode ({item['file']})...", None, 3.0)
+    _sim_step(trace, "Merapikan format & mengecek sintaks...", None, 3.0)
+    bullets = "\n".join(f"- {n}" for n in item["notes"])
+    answer = (f"Berikut **{item['title'].lower()}** yang siap dipakai:\n\n"
+              f"```python\n{code}\n```\n\n**Penjelasan singkat:**\n{bullets}\n\n{SIM_NOTE}")
+    return answer, (item["file"], code.encode("utf-8"))
+
+
+def _sim_image_stats(data: bytes) -> dict:
+    img = Image.open(io.BytesIO(data))
+    fmt = (img.format or "?").upper()
+    w, h = img.size
+    mode = img.mode
+    rgb = img.convert("RGB")
+    raw = rgb.resize((48, 48)).tobytes()
+    n = max(1, len(raw) // 3)
+    avg = tuple(sum(raw[i::3]) // n for i in range(3))
+    bright = round((0.299 * avg[0] + 0.587 * avg[1] + 0.114 * avg[2]) / 255 * 100)
+    q = rgb.resize((64, 64)).quantize(colors=4)
+    palette = q.getpalette() or []
+    colors = []
+    for i in range(0, min(len(palette), 12), 3):
+        r, g, b = palette[i:i + 3]
+        colors.append(f"#{r:02x}{g:02x}{b:02x}")
+    orient = "lanskap" if w > h * 1.05 else ("potret" if h > w * 1.05 else "persegi")
+    ratio = (w / h) if h else 0.0
+    return {"format": fmt, "width": w, "height": h, "mode": mode, "bright": bright,
+            "colors": colors, "orient": orient, "ratio": ratio}
+
+
+def _sim_image(prompt: str, uploads: list, trace: "Trace") -> str:
+    images = [(n, d) for n, d in uploads if tools.file_ext(n) in tools.IMAGE_EXTS]
+    _sim_step(trace, "Reading...", None, 3.0)
+    if not images:
+        _sim_step(trace, "Mencari gambar terlampir...", None, 3.0)
+        trace.detail("error", "Tidak ada gambar terlampir pada pesan ini.")
+        return ("Aku belum menemukan gambar di pesan ini. 🤔 Lampirkan lewat tombol **Gambar** "
+                "di kolom input, lalu kirim lagi dengan awalan **A**.\n\n" + SIM_NOTE)
+    name, data = images[-1]
+    _sim_step(trace, f"Reading gambar {name}...", None, 3.0)
+    try:
+        info = _sim_image_stats(data)
+    except Exception as exc:
+        trace.detail("error", f"Gambar tidak bisa dibuka: {exc}")
+        return f"Gambar `{name}` tidak bisa dibaca ({exc}). Coba unggah ulang format JPG/PNG.\n\n{SIM_NOTE}"
+    dims = f"{info['width']}×{info['height']} px"
+    trace.detail("page", {"title": name, "summary": f"{dims} · {info['format']} · {info['mode']}"})
+    _sim_step(trace, "Mengenali komposisi visual...", None, 3.0)
+    ratio = f"{info['ratio']:.2f}".replace(".", ",")
+    trace.detail("text", f"orientasi {info['orient']} (rasio {ratio}) · kecerahan ~{info['bright']}%")
+    _sim_step(trace, "Menyusun analisis...", None, 3.0)
+
+    bright = info["bright"]
+    mood = "terang dan bersih" if bright >= 70 else ("seimbang" if bright >= 40 else "gelap dan dramatis")
+    colors = ", ".join(f"`{c}`" for c in info["colors"][:3]) or "tidak terdeteksi"
+    extra = (f"\n_Hanya gambar terakhir yang dianalisis dari {len(images)} gambar._"
+             if len(images) > 1 else "")
+    return (
+        f"Sudah kubaca gambarnya, **{name}** 🖼️\n\n"
+        f"- **Dimensi:** {dims} — orientasi **{info['orient']}** (rasio {ratio})\n"
+        f"- **Format:** {info['format']} · mode {info['mode']}\n"
+        f"- **Warna dominan:** {colors}\n"
+        f"- **Kecerahan rata-rata:** ~{bright}%\n\n"
+        f"Secara keseluruhan gambar ini terlihat **{mood}** dengan palet warna di atas. "
+        f"Kalau ada bagian tertentu yang mau dianalisis lebih detail, sebutkan saja area atau objeknya."
+        f"{extra}\n\n{SIM_NOTE}"
+    )
+
+
+_SIM_LANG = {
+    "md": "markdown", "py": "python", "js": "javascript", "ts": "typescript", "json": "json",
+    "html": "html", "css": "css", "yaml": "yaml", "yml": "yaml", "toml": "toml", "csv": "csv",
+    "sql": "sql", "sh": "bash", "java": "java", "c": "c", "cpp": "cpp", "go": "go",
+    "rs": "rust", "php": "php", "xml": "xml", "ini": "ini", "txt": "text",
+}
+
+
+def _sim_file(prompt: str, uploads: list, trace: "Trace") -> str:
+    docs = [(n, d) for n, d in uploads]
+    non_img = [(n, d) for n, d in docs if tools.file_ext(n) not in tools.IMAGE_EXTS]
+    _sim_step(trace, "Reading...", None, 3.0)
+    targets = non_img or docs
+    if not targets:
+        _sim_step(trace, "Mencari file terlampir...", None, 3.0)
+        trace.detail("error", "Tidak ada file terlampir pada pesan ini.")
+        return ("Aku belum menemukan file di pesan ini. 🤔 Lampirkan lewat tombol **File** "
+                "di kolom input, lalu kirim lagi dengan awalan **AF**.\n\n" + SIM_NOTE)
+    name, data = targets[-1]
+    _sim_step(trace, f"Reading file {name}...", None, 3.0)
+    text, note = tools.extract_file_text(name, data)
+    if text is None:
+        trace.detail("error", note or "File tidak bisa dibaca.")
+        return f"File **{name}** tidak bisa dibaca sebagai teks: {note}\n\n{SIM_NOTE}"
+    st.session_state.files[name] = {"data": data, "text": text,
+                                    "editable": tools.file_ext(name) != "pdf"}
+    lines = text.splitlines()
+    words = len(text.split())
+    ext = tools.file_ext(name)
+    _sim_step(trace, "Mengekstrak teks...", None, 3.0)
+    trace.detail("text", f"{len(text)} karakter · {len(lines)} baris · {words} kata")
+    _sim_step(trace, "Meringkas isi file...", None, 3.0)
+    trace.detail("page", {"title": name,
+                          "summary": f"{len(lines)} baris · {words} kata · {fmt_size(len(data))}"})
+
+    preview_lines = lines[:12]
+    preview = "\n".join(preview_lines)
+    if len(lines) > len(preview_lines):
+        preview += f"\n… ({len(lines) - len(preview_lines)} baris lagi)"
+    fence = "````" if "```" in preview else "```"
+    lang = _SIM_LANG.get(ext, "")
+    headings = [ln.strip("# ").strip() for ln in lines if ln.strip().startswith("#")][:3]
+    defs = re.findall(r"^(?:def|class)\s+(\w+)", text, re.M)[:4]
+    if headings:
+        ringkas = "Dokumen ini dibuka dengan heading: " + ", ".join(f"**{h}**" for h in headings) + "."
+    elif defs:
+        ringkas = "Di dalamnya ada definisi: " + ", ".join(f"`{d}`" for d in defs) + "."
+    else:
+        first = next((ln.strip() for ln in lines if ln.strip()), "")
+        ringkas = f"Isi file diawali dengan: “{first[:140]}”."
+    return (
+        f"Sudah kubaca file **{name}** 📄\n\n"
+        f"- **Ukuran:** {fmt_size(len(data))} · {len(lines)} baris · {words} kata\n"
+        f"- **Tipe:** {ext or 'tanpa ekstensi'} · {len(text)} karakter teks\n\n"
+        f"**Cuplikan awal:**\n{fence}{lang}\n{preview}\n{fence}\n\n"
+        f"{ringkas}\n\n{SIM_NOTE}"
+    )
+
+
+def run_simulation(trace: "Trace", prompt: str, uploads: list, ctx: dict):
+    """Jalankan balasan simulasi lokal berdasarkan perintah S / C / A / AF."""
+    cmd, rest = sim_command(prompt, uploads)
+    downloads = []
+    if cmd == "S":
+        answer = _sim_greeting(rest, trace)
+    elif cmd == "C":
+        answer, dl = _sim_code(rest, trace)
+        downloads = [dl]
+    elif cmd == "A":
+        answer = _sim_image(prompt, uploads, trace)
+    elif cmd == "AF":
+        answer = _sim_file(prompt, uploads, trace)
+    else:
+        _sim_step(trace, "Thinking...", None, 3.0)
+        _sim_step(trace, "Menyiapkan panduan simulasi...", None, 3.0)
+        answer = f"{SIM_HELP}\n\n{SIM_NOTE}"
+    return answer, prompt, downloads
+
+
+# --------------------------------------------------------------------------- #
 # Tampilan
 # --------------------------------------------------------------------------- #
 def render_message(m: dict, idx: int):
-    with st.chat_message(m["role"], avatar=":material/auto_awesome:" if m["role"] == "assistant" else ":material/person:"):
+    with st.chat_message(m["role"], avatar=None if m["role"] == "assistant" else ":material/person:"):
         if m.get("image"):
-            st.image(m["image"], width=220)
+            st.image(m["image"], width=240)
         if m.get("attachments"):
-            st.caption("📎 " + ", ".join(m["attachments"]))
-        if m["role"] == "assistant" and m.get("steps"):
-            with st.status(m.get("duration_label", "Selesai"),
-                           state="error" if m.get("error") else "complete", expanded=False):
-                render_steps(m["steps"])
-        st.markdown(m["content"])
+            st.markdown(attachment_pills(m["attachments"]), unsafe_allow_html=True)
+        if m["role"] == "assistant":
+            _steps_block(m)
+        if m.get("stopped") and m["role"] == "assistant":
+            st.markdown('<div class="ao-stopped">⏹ Proses dihentikan oleh pengguna.</div>',
+                        unsafe_allow_html=True)
+        else:
+            st.markdown(m["content"])
         for j, (name, data) in enumerate(m.get("downloads", [])):
             st.download_button(f"⬇️ Unduh {name}", data, file_name=name, key=f"dl_{idx}_{j}")
+        if m["role"] == "assistant" and m.get("duration_label") and not m.get("steps"):
+            st.markdown(f'<div class="ao-done"><span class="ao-done-ic">{_CHECK}</span>'
+                        f'<span>{_md(m["duration_label"])}</span></div>',
+                        unsafe_allow_html=True)
 
 
 def build_history(msgs: list) -> list:
     items = [{"role": m["role"], "content": m["model"]}
-             for m in msgs if not m.get("skip") and not m.get("error")]
+             for m in msgs if not m.get("skip") and not m.get("error") and not m.get("stopped")]
     out, total = [], 0
     for item in reversed(items):
         total += len(item["content"])
@@ -604,32 +1421,115 @@ def build_history(msgs: list) -> list:
 
 def reset_chat():
     ss = st.session_state
-    ss.messages, ss.files, ss.seen = [], {}, set()
+    ss.messages, ss.files, ss.sent_ids = [], {}, set()
+    ss.pending_files = []
+    ss.uploader_key += 1
+    ss["_ao_running"] = False
+
+
+def _current_uploads() -> list:
+    """Ambil file yang sedang menempel di tray lampiran komposer."""
+    ss = st.session_state
+    out = []
+    for k in (f"up_img_{ss.uploader_key}", f"up_file_{ss.uploader_key}"):
+        try:
+            val = ss.get(k)
+        except Exception:
+            val = None
+        if val:
+            out.extend(list(val) if isinstance(val, (list, tuple)) else [val])
+    return out
+
+
+def _take_uploads():
+    """Pindahkan file tray ke `pending_files` lalu kosongkan tray (file masuk gelembung chat)."""
+    ss = st.session_state
+    pending = _current_uploads()
+    if not pending:
+        ss.pending_files = []
+        return
+    ss.pending_files = [{"name": f.name, "size": getattr(f, "size", 0),
+                         "data": f.getvalue()} for f in pending]
     ss.uploader_key += 1
 
 
 def set_pending(text: str):
+    if not (text or "").strip():
+        return
+    _take_uploads()
     st.session_state.pending = text
 
 
 def submit_draft():
     ss = st.session_state
+    if ss.get("_ao_running"):
+        # tombol yang sama sedang berperan sebagai tombol stop (segitiga):
+        # klik ini memicu rerun Streamlit yang menghentikan proses berjalan.
+        # Jangan kirim draft apa pun.
+        return
     text = (ss.get("draft") or "").strip()
-    if text:
-        ss.pending = text
-        ss.draft = ""
+    if not text:
+        return
+    _take_uploads()
+    ss.pending = text
+    ss.draft = ""
+
+
+def clear_uploads():
+    """Kosongkan tray lampiran (tombol X di preview)."""
+    ss = st.session_state
+    ss.pending_files = []
+    ss.uploader_key += 1
+
+
+def _thumb_uri(data: bytes) -> str:
+    """Thumbnail data-URI untuk preview gambar di atas kolom chat."""
+    try:
+        img = Image.open(io.BytesIO(data)).convert("RGB")
+        img.thumbnail((96, 96))
+        buf = io.BytesIO()
+        img.save(buf, "JPEG", quality=78)
+        return "data:image/jpeg;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+    except Exception:
+        return ""
+
+
+def attachment_preview(files) -> str:
+    cards = []
+    for f in files or []:
+        name = getattr(f, "name", str(f))
+        data = f.getvalue() if hasattr(f, "getvalue") else b""
+        size = getattr(f, "size", len(data))
+        ext = tools.file_ext(name)
+        if ext in tools.IMAGE_EXTS:
+            uri = _thumb_uri(data)
+            left = (f'<img class="ao-apv-img" src="{uri}" alt="">' if uri
+                    else f'<span class="ao-apv-ic">{html.escape((ext or "img").upper())}</span>')
+        else:
+            left = f'<span class="ao-apv-ic">{html.escape((ext or "file")[:4].upper())}</span>'
+        cards.append(f'<div class="ao-apv">{left}<span class="ao-apv-meta">'
+                     f'<span class="ao-apv-n">{html.escape(name)}</span>'
+                     f'<span class="ao-apv-s">{fmt_size(size)}</span></span></div>')
+    return f'<div class="ao-apv-row">{"".join(cards)}</div>' if cards else ""
 
 
 def render_composer():
-    """Kotak input bergaya kaca: teks, Lampirkan / Pengaturan / Opsi, mic, kirim."""
+    """Kotak input bergaya kaca: preview lampiran, teks, Lampirkan / Pengaturan / Opsi, mic, kirim."""
     ss = st.session_state
     with st.container(key="composer"):
+        tray = _current_uploads()
+        if tray:
+            with st.container(key="attprev", horizontal=True, vertical_alignment="center"):
+                st.markdown(attachment_preview(tray), unsafe_allow_html=True)
+                st.button("Hapus lampiran", key="clear_atts", icon=":material/close:",
+                          on_click=clear_uploads, help="Hapus semua lampiran")
         st.text_area("Pesan", key="draft", placeholder="Tanya apa saja...", height=68,
                      label_visibility="collapsed")
         c_att, c_set, _sp, c_opt, c_mic, c_send = st.columns(6, vertical_alignment="center")
         with c_att.popover("Lampirkan", icon=":material/attach_file:", help="Lampirkan"):
-            imgs = st.file_uploader("Tambahkan gambar", type=sorted(tools.IMAGE_EXTS), accept_multiple_files=True,
-                                    key=f"up_img_{ss.uploader_key}", label_visibility="collapsed")
+            imgs = st.file_uploader("Tambahkan gambar", type=sorted(tools.IMAGE_EXTS),
+                                    accept_multiple_files=True, key=f"up_img_{ss.uploader_key}",
+                                    label_visibility="collapsed")
             docs = st.file_uploader("Tambahkan file", type=sorted(tools.TEXT_EXTS | {"pdf"}),
                                     accept_multiple_files=True, key=f"up_file_{ss.uploader_key}",
                                     label_visibility="collapsed")
@@ -639,6 +1539,8 @@ def render_composer():
                 st.caption("File di sesi: " + ", ".join(ss.files))
         uploaded = list(imgs or []) + list(docs or [])
         with c_set.popover("Pengaturan", icon=":material/settings:", help="Pengaturan"):
+            st.toggle("Simulasi (tanpa Colab)", key="simulate",
+                      help="Balasan lokal untuk mencoba tampilan chat & log aktivitas.")
             st.text_input("URL Colab (.gradio.live)", key="colab_url", placeholder="https://xxxx.gradio.live")
             if st.button("🔌 Tes koneksi", key="test_conn"):
                 try:
@@ -657,13 +1559,19 @@ def render_composer():
                             unsafe_allow_html=True)
         c_mic.button("Suara", key="mic", icon=":material/mic:", disabled=True,
                      help="Input suara belum tersedia.")
-        c_send.button("Kirim", key="send", icon=":material/arrow_upward:", on_click=submit_draft)
+        c_send.button("Kirim", key="send", icon=":material/send:", on_click=submit_draft)
     return uploaded
 
 
 def render_welcome():
     ss = st.session_state
-    hint = "" if ss.colab_url else '<div class="ao-hint">Atur URL Colab di Pengaturan sebelum mulai.</div>'
+    if ss.simulate:
+        hint = ('<div class="ao-hint"><b>Mode Simulasi</b> aktif — coba kirim <b>S</b> (sapaan), '
+                '<b>C</b> (kode), <b>A</b> (gambar), atau <b>AF</b> (file).</div>')
+    elif ss.colab_url:
+        hint = ""
+    else:
+        hint = '<div class="ao-hint">Atur URL Colab di Pengaturan sebelum mulai.</div>'
     st.markdown(
         '<div class="ao-hero"><div class="ao-orb"><div class="ao-orb-in"><i></i><i></i><i></i></div></div>'
         '<h1>Siap Membuat Sesuatu yang Baru?</h1>' + hint + '</div>', unsafe_allow_html=True)
@@ -686,9 +1594,29 @@ def render_cards():
             st.button(tag, key=f"cardbtn_{key}", on_click=set_pending, args=(QUICK_PROMPTS[key],))
 
 
+def _finalize_interrupted(ss):
+    """Run baru setelah proses dihentikan paksa: rapikan pesan terakhir jadi 'Dihentikan'.
+    Hanya mengubah state (pesan akan dirender oleh loop render_message di main)."""
+    live = ss.get("_ao_live_steps") or []
+    dur = fmt_duration(max(0.0, time.time() - float(ss.get("_ao_start") or time.time())))
+    label = f"Dihentikan setelah {dur} detik"
+    steps = [dict(st_) for st_ in live]
+    if ss.messages and ss.messages[-1].get("role") == "user":
+        ss.messages.append({"role": "assistant", "content": "",
+                            "model": "", "stopped": True, "steps": steps,
+                            "duration_label": label})
+
+
 def main():
     init_state()
     ss = st.session_state
+
+    # --- proses sebelumnya dihentikan (tombol stop / interaksi saat loading) ---
+    if ss.get("_ao_running"):
+        ss["_ao_running"] = False
+        _finalize_interrupted(ss)
+        ss["_ao_live_steps"] = None
+
     prompt = ss.pop("pending", None)
     chat_mode = bool(ss.messages) or bool(prompt)
     st.markdown(f"<style>{CSS}{CSS_CHAT_MODE if chat_mode else ''}</style>", unsafe_allow_html=True)
@@ -706,17 +1634,34 @@ def main():
     if not prompt:
         return
 
-    new_files = [f for f in (uploaded or []) if f"{f.name}:{f.size}" not in ss.seen]
-    uploads = [(f.name, f.getvalue()) for f in new_files]
-    for f in new_files:
-        ss.seen.add(f"{f.name}:{f.size}")
+    ss["_ao_running"] = True
+    ss["_ao_start"] = time.time()
+    ss["_ao_live_steps"] = []
+
+    pending_files = ss.pop("pending_files", None) or []
+    if pending_files:
+        # File dikirim lewat tombol Kirim: sudah diambil dari tray di callback submit_draft.
+        atts = [{"name": p["name"], "size": p.get("size", 0)} for p in pending_files]
+        uploads = [(p["name"], p["data"]) for p in pending_files]
+        img_data = next(
+            (p["data"] for p in reversed(pending_files)
+             if tools.file_ext(p["name"]) in tools.IMAGE_EXTS and len(p["data"]) < 5_000_000),
+            None)
+    else:
+        new_files = [f for f in (uploaded or [])
+                     if getattr(f, "file_id", f"{f.name}:{f.size}") not in ss.sent_ids]
+        for f in new_files:
+            ss.sent_ids.add(getattr(f, "file_id", f"{f.name}:{f.size}"))
+        uploads = [(f.name, f.getvalue()) for f in new_files]
+        atts = [{"name": f.name, "size": getattr(f, "size", 0)} for f in new_files]
+        img = next((f for f in reversed(new_files) if tools.file_ext(f.name) in tools.IMAGE_EXTS
+                    and f.size < 5_000_000), None)
+        img_data = img.getvalue() if img is not None else None
 
     history = build_history(ss.messages)
-    user_msg = {"role": "user", "content": prompt, "model": prompt,
-                "attachments": [f.name for f in new_files]}
-    img = next((f for f in reversed(new_files) if tools.file_ext(f.name) in tools.IMAGE_EXTS), None)
-    if img is not None and img.size < 5_000_000:
-        user_msg["image"] = img.getvalue()
+    user_msg = {"role": "user", "content": prompt, "model": prompt, "attachments": atts}
+    if img_data is not None:
+        user_msg["image"] = img_data
     ss.messages.append(user_msg)
     render_message(user_msg, len(ss.messages) - 1)
 
@@ -725,30 +1670,31 @@ def main():
     start = time.time()
     error = None
     answer, downloads, model_user_text = "", [], prompt
-    with st.chat_message("assistant", avatar=":material/auto_awesome:"):
-        status = st.status("Menghubungkan ke AO di Google Colab...", expanded=True)
-        with status:
-            live = st.empty()
-            trace = Trace(status, live)
-            try:
+    with st.chat_message("assistant"):
+        trace = Trace(st.empty())
+        try:
+            if ss.simulate:
+                answer, model_user_text, downloads = run_simulation(trace, prompt, uploads, ctx)
+            else:
                 answer, model_user_text, downloads = run_agent(trace, history, prompt, uploads, ctx)
-            except AOError as exc:
-                error = str(exc)
-            except Exception as exc:  # jangan sampai aplikasi crash
-                error = f"Terjadi kesalahan tak terduga: {exc}"
-        live.empty()
+        except AOError as exc:
+            error = str(exc)
+        except Exception as exc:  # jangan sampai aplikasi crash
+            error = f"Terjadi kesalahan tak terduga: {exc}"
         duration = fmt_duration(time.time() - start)
         idx = len(ss.messages)
         if error:
             label = f"Gagal setelah {duration} detik"
-            status.update(label=label, state="error", expanded=True)
+            trace.clear_loader()
+            _steps_block({"steps": trace.steps, "duration_label": label}, expanded=True)
             st.error(error)
             user_msg["skip"] = True
             ss.messages.append({"role": "assistant", "content": f"⚠️ {error}", "model": "",
                                 "error": True, "steps": trace.steps, "duration_label": label})
         else:
             label = f"Selesai dalam {duration} detik"
-            status.update(label=label, state="complete", expanded=False)
+            trace.clear_loader()
+            _steps_block({"steps": trace.steps, "duration_label": label})
             st.markdown(answer)
             for j, (name, data) in enumerate(downloads):
                 st.download_button(f"⬇️ Unduh {name}", data, file_name=name, key=f"dl_{idx}_{j}")
@@ -756,6 +1702,8 @@ def main():
             ss.messages.append({"role": "assistant", "content": answer, "model": answer,
                                 "steps": trace.steps, "duration_label": label,
                                 "downloads": downloads})
+    ss["_ao_running"] = False
+    ss["_ao_live_steps"] = None
 
 
 main()
