@@ -10,3 +10,7 @@ maxUploadSize = 20
 
 [browser]
 gatherUsageStats = false
+
+[global]
+# Avoid stale references to large ForwardMsgs after Streamlit Cloud reconnects.
+minCachedMessageSize = 1000000000
