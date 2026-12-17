@@ -245,17 +245,14 @@ EXTRA_CSS = """
 [class*="st-key-up_"] [data-testid="stFileChipDeleteBtn"] button{display:flex!important;align-items:center;justify-content:center;width:20px!important;height:20px!important;min-height:20px!important;border-radius:50%!important;background:transparent!important;border:0!important;color:#d9cfe6!important;padding:0!important}
 .ao-attach-note{color:#8b8497;font-size:.7rem;padding:.35rem .8rem .2rem;border-top:1px solid rgba(255,255,255,.09);margin-top:.3rem}
 /* preview lampiran di atas kolom chat (di dalam kotak input) */
-.st-key-attprev{position:relative!important;flex-direction:row!important;align-items:flex-start!important;gap:.45rem!important;flex-wrap:wrap!important;padding:0!important;margin:-.25rem 0 .25rem!important;border-bottom:1px solid rgba(255,255,255,.08)}
-.st-key-attprev [data-testid="stElementContainer"]{width:auto!important;flex:0 0 auto!important}
-[class*="st-key-attcard_"]{position:relative!important;flex:0 0 auto!important;width:auto!important;gap:0!important;padding:0!important;margin:0!important;overflow:visible!important}
-[class*="st-key-attcard_"] [data-testid="stElementContainer"]:has(button){position:absolute!important;top:-6px!important;right:-6px!important;width:19px!important;z-index:8!important}
-[class*="st-key-remove_att_"] button{width:19px!important;height:19px!important;min-height:19px!important;padding:0!important;border-radius:50%!important;background:rgba(8,6,14,.88)!important;border:1px solid rgba(255,255,255,.24)!important;color:#ddd5e8!important;box-shadow:0 2px 8px rgba(0,0,0,.4)!important}
-[class*="st-key-remove_att_"] button p{display:none!important}
-[class*="st-key-remove_att_"] button:hover{color:#fff!important;border-color:#c06be0!important;background:rgba(192,107,224,.2)!important}
-.ao-apv-row{display:flex;flex-wrap:wrap;gap:.4rem;align-items:flex-start}
-.ao-apv{display:flex;align-items:center;gap:.45rem;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:.22rem .55rem .22rem .28rem;max-width:200px;animation:aoIn .22s both}
-.ao-apv-image{padding:0;width:116px;height:82px;overflow:hidden;border-radius:11px;background:rgba(255,255,255,.04);box-shadow:0 5px 16px rgba(0,0,0,.22)}
+.st-key-attprev{position:relative!important;padding:0!important;margin:-.6rem 0 .2rem!important;border-bottom:1px solid rgba(255,255,255,.08)}
+.st-key-attprev [class*="st-key-remove_att_"]{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important}
+.ao-apv-row{display:flex;flex-wrap:wrap;gap:.45rem;align-items:flex-start;padding:.05rem 0 .35rem}
+.ao-apv{position:relative;display:flex;align-items:center;gap:.45rem;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:.22rem .55rem .22rem .28rem;max-width:200px;animation:aoIn .22s both}
+.ao-apv-image{padding:0;width:116px;height:82px;overflow:visible;border-radius:11px;background:rgba(255,255,255,.04);box-shadow:0 5px 16px rgba(0,0,0,.22)}
 .ao-apv-img{width:112px;height:78px;border-radius:10px;object-fit:cover;display:block}
+.ao-apv-x{position:absolute;top:-7px;right:-7px;z-index:6;display:flex;align-items:center;justify-content:center;width:19px;height:19px;padding:0;border:1px solid rgba(255,255,255,.3);border-radius:50%;background:rgba(8,6,14,.92);color:#e6dfed;font:500 14px/1 Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.42);transition:transform .16s ease,background .16s ease,border-color .16s ease}
+.ao-apv-x:hover{transform:scale(1.08);background:#281b35;border-color:#c06be0;color:#fff}
 .ao-apv-ic{width:40px;height:40px;border-radius:9px;background:rgba(192,107,224,.16);border:1px solid rgba(192,107,224,.35);display:flex;align-items:center;justify-content:center;font-size:.56rem;font-weight:600;color:#e6d6fb;letter-spacing:.03em}
 .ao-apv-meta{display:flex;flex-direction:column;min-width:0}
 .ao-apv-n{font-size:.72rem;color:#f2ecf9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px}
@@ -382,6 +379,18 @@ if(!d.__aoEnterBound){
       const currentSend = d.querySelector('.st-key-send button');
       if(currentSend && !currentSend.disabled) currentSend.click();
     }, 140);
+  }, true);
+}
+if(!d.__aoAttachmentRemoveBound){
+  d.__aoAttachmentRemoveBound = true;
+  d.addEventListener('click', e => {
+    const x = e.target.closest && e.target.closest('[data-ao-remove]');
+    if(!x) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const key = x.getAttribute('data-ao-remove');
+    const actual = d.querySelector('.st-key-' + key + ' button');
+    if(actual && !actual.disabled) actual.click();
   }, true);
 }
 
@@ -1499,26 +1508,32 @@ def _thumb_uri(data: bytes) -> str:
         return ""
 
 
-def attachment_preview(files) -> str:
+def attachment_preview(files, remove_keys=None) -> str:
     cards = []
-    for f in files or []:
+    remove_keys = remove_keys or []
+    for i, f in enumerate(files or []):
         name = getattr(f, "name", str(f))
         data = f.getvalue() if hasattr(f, "getvalue") else b""
         size = getattr(f, "size", len(data))
         ext = tools.file_ext(name)
+        remove = ""
+        if i < len(remove_keys):
+            key = html.escape(remove_keys[i], quote=True)
+            remove = (f'<button type="button" class="ao-apv-x" data-ao-remove="{key}" '
+                      'aria-label="Hapus lampiran" title="Hapus lampiran">×</button>')
         if ext in tools.IMAGE_EXTS:
             uri = _thumb_uri(data)
             if uri:
                 cards.append(f'<div class="ao-apv ao-apv-image"><img class="ao-apv-img" '
-                             f'src="{uri}" alt="Lampiran gambar"></div>')
+                             f'src="{uri}" alt="Lampiran gambar">{remove}</div>')
             else:
                 cards.append(f'<div class="ao-apv ao-apv-image"><span class="ao-apv-ic">'
-                             f'{html.escape((ext or "img").upper())}</span></div>')
+                             f'{html.escape((ext or "img").upper())}</span>{remove}</div>')
             continue
         left = f'<span class="ao-apv-ic">{html.escape((ext or "file")[:4].upper())}</span>'
         cards.append(f'<div class="ao-apv">{left}<span class="ao-apv-meta">'
                      f'<span class="ao-apv-n">{html.escape(name)}</span>'
-                     f'<span class="ao-apv-s">{fmt_size(size)}</span></span></div>')
+                     f'<span class="ao-apv-s">{fmt_size(size)}</span></span>{remove}</div>')
     return f'<div class="ao-apv-row">{"".join(cards)}</div>' if cards else ""
 
 
@@ -1528,14 +1543,12 @@ def render_composer():
     with st.container(key="composer"):
         tray = _current_uploads()
         if tray:
-            with st.container(key="attprev", horizontal=True, vertical_alignment="top"):
-                for i, f in enumerate(tray):
-                    uid = _upload_uid(f)
-                    with st.container(key=f"attcard_{uid}_{i}"):
-                        st.markdown(attachment_preview([f]), unsafe_allow_html=True)
-                        st.button("Hapus lampiran", key=f"remove_att_{uid}_{i}",
-                                  icon=":material/close:", on_click=remove_upload, args=(uid,),
-                                  help="Hapus lampiran ini")
+            remove_keys = [f"remove_att_{_upload_uid(f)}_{i}" for i, f in enumerate(tray)]
+            with st.container(key="attprev"):
+                st.markdown(attachment_preview(tray, remove_keys), unsafe_allow_html=True)
+                for f, key in zip(tray, remove_keys):
+                    st.button("Hapus lampiran", key=key, on_click=remove_upload,
+                              args=(_upload_uid(f),), help="Hapus lampiran ini")
         st.text_area("Pesan", key="draft", placeholder="Tanya apa saja...", height=68,
                      label_visibility="collapsed")
         c_att, c_set, _sp, c_opt, c_mic, c_send = st.columns(6, vertical_alignment="center")
