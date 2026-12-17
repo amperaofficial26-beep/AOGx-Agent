@@ -80,14 +80,15 @@ header[data-testid="stHeader"]{background:transparent}
 /* composer */
 .st-key-composer{background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.025));border:1px solid rgba(255,255,255,.2);border-radius:22px;padding:.9rem 1.1rem .75rem;margin:.9rem 0 .9rem;gap:.2rem;backdrop-filter:blur(14px);box-shadow:0 10px 40px rgba(0,0,0,.35)}
 .st-key-composer:focus-within{border-color:rgba(192,107,224,.7)}
-.st-key-composer [data-testid="stTextInput"]{position:relative}
-.st-key-composer [data-testid="stTextInput"]::before{content:"";position:absolute;left:0;top:.45rem;width:22px;height:22px;background:url("__SPARKLE__") no-repeat center/contain;z-index:2;pointer-events:none}
-.st-key-composer [data-baseweb="input"],.st-key-composer [data-baseweb="base-input"],.st-key-composer [data-testid="stInput"]{background:transparent!important;background-color:transparent!important;border:0!important;box-shadow:none!important;outline:none!important;border-radius:0!important}
-.st-key-composer input{padding:.55rem .2rem .55rem 2.3rem!important;font-size:.95rem;color:var(--text)!important;height:52px!important;min-height:52px!important;outline:none!important;border:0!important;background:transparent!important;box-shadow:none!important}
-.st-key-composer input::placeholder{color:#7d7589}
-.st-key-composer [data-testid="stTextInput"] label{display:none}
-.st-key-composer,.st-key-composer [data-testid="stVerticalBlock"],.st-key-composer [data-testid="stTextInput"],.st-key-composer [data-baseweb="input"]{overflow:hidden!important;scrollbar-width:none!important;-ms-overflow-style:none!important}
+.st-key-composer [data-testid="stTextArea"]{position:relative}
+.st-key-composer [data-testid="stTextArea"]::before{content:"";position:absolute;left:0;top:.45rem;width:22px;height:22px;background:url("__SPARKLE__") no-repeat center/contain;z-index:2;pointer-events:none}
+.st-key-composer [data-baseweb="textarea"],.st-key-composer [data-baseweb="base-input"],.st-key-composer textarea{background:transparent!important;border:0!important;box-shadow:none!important}
+.st-key-composer textarea{padding:.55rem .2rem .55rem 2.3rem!important;font-size:.95rem;color:var(--text)!important;min-height:64px;overflow-y:hidden!important;scrollbar-width:none!important}
+.st-key-composer textarea::-webkit-scrollbar,.st-key-composer textarea::-webkit-scrollbar-button,.st-key-composer textarea::-webkit-scrollbar-thumb,.st-key-composer textarea::-webkit-scrollbar-track{display:none!important;width:0!important;height:0!important;background:transparent!important}
+.st-key-composer textarea{overflow:hidden!important;scrollbar-color:transparent transparent!important;scrollbar-width:none!important}
+.st-key-composer,.st-key-composer [data-testid="stVerticalBlock"],.st-key-composer [data-testid="stTextArea"],.st-key-composer [data-baseweb="textarea"],.st-key-composer textarea{overflow-y:hidden!important;scrollbar-width:none!important;-ms-overflow-style:none!important}
 .st-key-composer::-webkit-scrollbar,.st-key-composer *::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+.st-key-composer textarea::placeholder{color:#7d7589}
 .st-key-composer [data-testid="InputInstructions"]{display:none}
 .st-key-composer [data-testid="stHorizontalBlock"]:not(.st-key-attprev){flex-wrap:nowrap!important;align-items:center;gap:.15rem}
 .st-key-composer [data-testid="stHorizontalBlock"]:not(.st-key-attprev) [data-testid="stColumn"],.st-key-composer [data-testid="stHorizontalBlock"]:not(.st-key-attprev) [data-testid="column"]{flex:0 0 auto!important;width:auto!important;min-width:0!important;position:relative}
@@ -218,7 +219,7 @@ EXTRA_CSS = """
 .st-key-composer [data-baseweb="textarea"],.st-key-composer [data-baseweb="textarea"] *,.st-key-composer [data-testid="stTextAreaRootElement"],.st-key-composer [data-testid="stTextAreaRootElement"] *{background:transparent!important;background-color:transparent!important;border:0!important;box-shadow:none!important;outline:none!important}
 .st-key-composer textarea{resize:none!important;caret-color:#c06be0}
 .st-key-composer [data-testid="stTextArea"] label{display:none}
-.st-key-composer [data-testid="stTextInput"]{margin:0;transform:translateY(16px)}
+.st-key-composer [data-testid="stTextArea"]{margin:0;transform:translateY(44px)}
 .st-key-composer [data-testid="stPopover"] button [data-testid="stIconMaterial"]:not(:first-child),.st-key-composer [data-testid="stPopover"] button svg:not(:first-child){display:none!important}
 /* popup umum */
 [data-testid="stPopoverBody"]{background:#150e1d!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:18px!important;box-shadow:0 18px 50px rgba(0,0,0,.55)!important;padding:.5rem!important}
@@ -354,8 +355,32 @@ function bind(){
   d.querySelectorAll('.st-key-composer [data-testid="stPopover"] button *').forEach(n => {
     if(!n.children.length && /^(expand_more|expand_less|keyboard_arrow_down|keyboard_arrow_up)$/.test(n.textContent.trim())) n.style.display = 'none';
   });
-  const input = d.querySelector('.st-key-composer input');
-  if(input && !input.dataset.aoHint){ input.dataset.aoHint = '1'; input.setAttribute('enterkeyhint', 'send'); }
+  const ta = d.querySelector('.st-key-composer textarea');
+  if(ta && !ta.dataset.aoHint){ ta.dataset.aoHint = '1'; ta.setAttribute('enterkeyhint', 'send'); }
+  if(ta && !ta.dataset.aoAutoGrow){
+    ta.dataset.aoAutoGrow = '1';
+    const resize = () => {
+      // Hindari scrollbar internal textarea: tingginya mengikuti isi, dibatasi ruang
+      // yang tersedia di viewport, dan overflow tetap dipotong tanpa scrollbar.
+      const maxHeight = Math.max(86, Math.floor(d.documentElement.clientHeight - 220));
+      ta.style.setProperty('overflow', 'hidden', 'important');
+      ta.style.setProperty('overflow-y', 'hidden', 'important');
+      ta.style.setProperty('scrollbar-width', 'none', 'important');
+      ta.style.setProperty('scrollbar-color', 'transparent transparent', 'important');
+      // Streamlit/BaseWeb can recreate the textarea wrapper with its own scrolling.
+      const wrapper = ta.closest('[data-baseweb="textarea"]');
+      if(wrapper){
+        wrapper.style.setProperty('overflow', 'hidden', 'important');
+        wrapper.style.setProperty('scrollbar-width', 'none', 'important');
+        wrapper.style.setProperty('scrollbar-color', 'transparent transparent', 'important');
+      }
+      ta.style.height = 'auto';
+      ta.style.height = Math.min(maxHeight, Math.max(86, ta.scrollHeight)) + 'px';
+    };
+    ta.addEventListener('input', resize);
+    ta.addEventListener('change', resize);
+    requestAnimationFrame(resize);
+  }
 }
 bind();
 new MutationObserver(bind).observe(d.body, {childList:true, subtree:true});
@@ -365,7 +390,7 @@ if(!d.__aoEnterBound){
   d.__aoEnterBound = true;
   d.addEventListener('keydown', e => {
     const ta = e.target;
-    if(!ta || !ta.matches || !ta.matches('.st-key-composer input')) return;
+    if(!ta || !ta.matches || !ta.matches('.st-key-composer textarea')) return;
     if((e.key !== 'Enter' && e.keyCode !== 13) || e.shiftKey || e.isComposing) return;
     const app = d.querySelector('.stApp');
     const state = app ? app.getAttribute('data-test-script-state') : '';
@@ -1552,8 +1577,8 @@ def render_composer():
                 for f, key in zip(tray, remove_keys):
                     st.button("Hapus lampiran", key=key, on_click=remove_upload,
                               args=(_upload_uid(f),), help="Hapus lampiran ini")
-        st.text_input("Pesan", key="draft", placeholder="Tanya apa saja...",
-                      label_visibility="collapsed")
+        st.text_area("Pesan", key="draft", placeholder="Tanya apa saja...", height=64,
+                     label_visibility="collapsed")
         c_att, c_set, _sp, c_opt, c_mic, c_send = st.columns(6, vertical_alignment="center")
         with c_att.popover("Lampirkan", icon=":material/attach_file:", help="Lampirkan"):
             imgs = st.file_uploader("Tambahkan gambar", type=sorted(tools.IMAGE_EXTS),
