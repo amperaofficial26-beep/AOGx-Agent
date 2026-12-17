@@ -260,11 +260,13 @@ EXTRA_CSS = """
 .ao-mode-d{font-size:.8rem;color:#b9b1c6;line-height:1.5;margin-top:.55rem;text-align:center}
 .ao-mode-d b{color:var(--c);font-weight:600}
 .ao-mode-d.m-low{--c:#4fd1ff}.ao-mode-d.m-medium{--c:#a66bff}.ao-mode-d.m-max{--c:#ff4fa8}
-.st-key-modecontrol [data-testid="stSlider"]{padding:.45rem .1rem 0}
-.st-key-modecontrol [data-testid="stSlider"] [role="slider"]{--mode-color:#4fd1ff;width:36px!important;height:36px!important;border-radius:50%!important;border:4px solid #150e1d!important;background:url("__BRAIN__") center/20px no-repeat,radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--mode-color) 70%,#fff),var(--mode-color) 58%,color-mix(in srgb,var(--mode-color) 55%,#000))!important;box-shadow:0 0 22px 2px var(--mode-color)!important;outline:0!important}
-.st-key-modecontrol [data-testid="stSlider"] [role="slider"][aria-valuenow="1"]{--mode-color:#a66bff}
-.st-key-modecontrol [data-testid="stSlider"] [role="slider"][aria-valuenow="2"]{--mode-color:#ff4fa8}
-.st-key-modecontrol [data-testid="stSlider"] [role="slider"]:focus{box-shadow:0 0 0 4px #150e1d,0 0 24px 3px var(--mode-color)!important}
+[data-testid="stPopoverBody"] [data-testid="stSlider"]{padding:.45rem .1rem 0}
+[data-testid="stPopoverBody"] [role="slider"]{--mode-color:#4fd1ff;position:relative!important;width:36px!important;height:36px!important;border-radius:50%!important;border:4px solid #150e1d!important;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--mode-color) 70%,#fff),var(--mode-color) 58%,color-mix(in srgb,var(--mode-color) 55%,#000))!important;box-shadow:0 0 22px 2px var(--mode-color)!important;outline:0!important}
+[data-testid="stPopoverBody"] [role="slider"]::after{content:"";position:absolute;inset:0;background:url("__BRAIN__") center/20px no-repeat;pointer-events:none}
+[data-testid="stPopoverBody"] [role="slider"][aria-valuenow="1"]{--mode-color:#a66bff}
+[data-testid="stPopoverBody"] [role="slider"][aria-valuenow="2"]{--mode-color:#ff4fa8}
+[data-testid="stPopoverBody"] [data-testid="stSliderThumbValue"]{display:none!important}
+[data-testid="stPopoverBody"] [role="slider"]:focus{box-shadow:0 0 0 4px #150e1d,0 0 24px 3px var(--mode-color)!important}
 /* jawaban AO muncul bertahap dengan efek fade + blur */
 @keyframes aoLineReveal{from{opacity:0;filter:blur(8px);transform:translateY(7px)}to{opacity:1;filter:blur(0);transform:translateY(0)}}
 [data-testid="stChatMessage"]:has([aria-label="Chat message from assistant"]) [data-testid="stChatMessageContent"] .stMarkdown p,
