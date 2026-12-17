@@ -218,7 +218,7 @@ EXTRA_CSS = """
 .st-key-composer [data-baseweb="textarea"],.st-key-composer [data-baseweb="textarea"] *,.st-key-composer [data-testid="stTextAreaRootElement"],.st-key-composer [data-testid="stTextAreaRootElement"] *{background:transparent!important;background-color:transparent!important;border:0!important;box-shadow:none!important;outline:none!important}
 .st-key-composer textarea{resize:none!important;caret-color:#c06be0}
 .st-key-composer [data-testid="stTextArea"] label{display:none}
-.st-key-composer [data-testid="stTextArea"]{margin:0;transform:translateY(12px)}
+.st-key-composer [data-testid="stTextArea"]{margin:0;transform:translateY(22px)}
 .st-key-composer [data-testid="stPopover"] button [data-testid="stIconMaterial"]:not(:first-child),.st-key-composer [data-testid="stPopover"] button svg:not(:first-child){display:none!important}
 /* popup umum */
 [data-testid="stPopoverBody"]{background:#150e1d!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:18px!important;box-shadow:0 18px 50px rgba(0,0,0,.55)!important;padding:.5rem!important}
@@ -248,7 +248,7 @@ EXTRA_CSS = """
 [class*="st-key-up_"] [data-testid="stFileChipDeleteBtn"] button{display:flex!important;align-items:center;justify-content:center;width:20px!important;height:20px!important;min-height:20px!important;border-radius:50%!important;background:transparent!important;border:0!important;color:#d9cfe6!important;padding:0!important}
 .ao-attach-note{color:#8b8497;font-size:.7rem;padding:.35rem .8rem .2rem;border-top:1px solid rgba(255,255,255,.09);margin-top:.3rem}
 /* preview lampiran di atas kolom chat (di dalam kotak input) */
-.st-key-attprev{position:relative!important;box-sizing:border-box;min-height:116px!important;padding:.45rem 0 .25rem!important;margin:-.6rem 0 .2rem!important;border-bottom:1px solid rgba(255,255,255,.08);transform:translateY(12px)}
+.st-key-attprev{position:relative!important;box-sizing:border-box;min-height:116px!important;padding:.45rem 0 .25rem!important;margin:-.6rem 0 .2rem!important;border-bottom:1px solid rgba(255,255,255,.08);transform:translateY(22px)}
 .st-key-attprev [class*="st-key-remove_att_"]{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;margin:0!important;padding:0!important;overflow:hidden!important;opacity:0!important;pointer-events:none!important}
 .ao-apv-row{display:flex;flex-wrap:wrap;gap:.45rem;align-items:flex-start;min-height:100px;box-sizing:border-box;padding:.05rem 0 .25rem}
 .ao-apv{position:relative;display:flex;align-items:center;gap:.45rem;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:.22rem .55rem .22rem .28rem;max-width:200px;animation:aoIn .22s both}
@@ -1563,7 +1563,7 @@ def render_composer():
                 for f, key in zip(tray, remove_keys):
                     st.button("Hapus lampiran", key=key, on_click=remove_upload,
                               args=(_upload_uid(f),), help="Hapus lampiran ini")
-        st.text_area("Pesan", key="draft", placeholder="Tanya apa saja...", height=96,
+        st.text_area("Pesan", key="draft", placeholder="Tanya apa saja...", height=86,
                      label_visibility="collapsed")
         c_att, c_set, _sp, c_opt, c_mic, c_send = st.columns(6, vertical_alignment="center")
         with c_att.popover("Lampirkan", icon=":material/attach_file:", help="Lampirkan"):
